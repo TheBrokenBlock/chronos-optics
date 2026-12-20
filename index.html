@@ -376,7 +376,7 @@
         <p><b>Slow time, not just stopped time:</b> the <b>time-scale</b> slider runs from 1× down through 0.01× to a full 0 freeze, separate from the speed-of-light slider. At 0.01× photons crawl and you can stroll alongside a wavefront, catching light that was running away from you. The projector screen is also <b>backlit</b> — every region of the image glows and throws its own photons into the room, on top of the projector beam and its reflections. Per-source <b>emission sliders</b> control how hard the lamp, laser, projector, and backlight each pour out photons, plus photon size and brightness.</p>
         <p><b>Mirrors:</b> three reflective panels bounce photons specularly — angle one into the laser beam and the beam bends. Frozen, the reflected path hangs in the air for you to walk through.</p>
         <p><b>Raw vs reconstructed seeing:</b> your eyes do a lot to show you the <i>source</i> of the light you see — your brain assumes every photon travelled in a straight line and projects it backward to where it must have come from. The <b>reconstruction blend</b> slider does the same: raw mode paints photons where they hit you; reconstructed mode paints them back on their source or surface. Walk frozen through outgoing projector light reconstructed and it collapses onto the projector itself. Mirror photons reconstruct into the <b>virtual image behind the mirror</b> — your brain is fooled exactly the way real mirrors fool it.</p>
-        <p class="rules"><b>Full Photon Room mode</b> is the flagship: every surface — walls, floor, ceiling, benches, screen, devices — emits photons, so your entire Eye-view image is formed only from photons you absorb, exactly like real seeing. It is <b>extremely resource-heavy</b> and may lag; that's the price of simulating the light instead of faking the picture. Density and photon-cap controls let you trade smoothness for completeness.</p>
+        <p class="rules"><b>Full Photon Room mode</b> is the flagship: every surface — walls, floor, ceiling, benches, screen, devices — emits photons, so your entire Eye-view image is formed only from photons you absorb, exactly like real seeing. With <b>reconstruction at 100%</b>, Eye view should look like a pointillist, lower-quality version of God view from the same spot — same room, same objects, built dot by dot from absorbed light. (To make that possible at toy light speed, the sim reverse-raycasts from your eye to find each surface photon's source and only simulates photons that can actually reach your pupil, plus a thinner ambient stream filling the room; every one still travels at c and must be intercepted.) It is <b>extremely resource-heavy</b> and may lag; that's the price of simulating the light instead of faking the picture. Density and photon-cap controls let you trade smoothness for completeness.</p>
         <p>Lost? <b>God view</b> shows the whole 3D room and every photon — drag devices there, and <b>Reveal</b> lights up the entire suspended field.</p>
         <p class="rules"><b>Android AR mode:</b> on a phone with <b>Chrome for Android</b>, <b>ARCore</b> support, and this page served over <b>HTTPS</b>, the <b>Enter AR</b> button below the stage starts a WebXR session: your camera shows your real room, and the lamp, laser, mirrors, projector, and screen are anchored in it at real-world scale. Your phone's tracked position <i>is</i> your eye. Photons emit into your physical space; <b>freeze time</b> and they hang in the air in your room — walk <b>forwards</b> through them and absorbed photons paint your view, walk <b>backwards</b> and it fades to black, exactly like the virtual lab. A dark veil over the camera feed keeps those eye rules honest (you only see light you absorb); <b>Reveal</b> lifts the veil and shows every suspended photon in your room.</p>
         <p><b>AR controls:</b> the lab places itself in front of you when AR starts. Pick <b>Lab, Lamp, Laser, Projector, or a Mirror</b> in the bottom bar, aim the reticle at a floor, desk, or table (surface detection via hit-test where your phone supports it), and <b>tap</b> to place it there — put the Lab on the floor, devices wherever they fit. <b>Freeze</b> and <b>Reveal</b> are on the bottom bar; <b>Controls</b> opens shutter time, slow-time, source reconstruction, emission rates, mirror angle, and quality. Photon density is capped and auto-scaled for phone performance. Clear some floor space first, watch where you walk — the veil can go fully black walking backwards — and tap <b>Exit</b> to leave. iPhone Safari and desktop browsers don't offer WebXR AR, so the button stays disabled there with a note; everything else on this page still works.</p>
@@ -850,15 +850,20 @@ var P = {
      Mirror bounces reflect the origin across the mirror plane, so it becomes
      the virtual image — exactly where your visual system thinks it is. */
   ox: new Float32Array(MAX_PHOTONS), oy: new Float32Array(MAX_PHOTONS), oz: new Float32Array(MAX_PHOTONS),
-  mirrored: new Uint8Array(MAX_PHOTONS)
+  mirrored: new Uint8Array(MAX_PHOTONS),
+  /* aim: 1 = eye-bound photon (reverse-raycast source, visibility already
+     tested). die: per-photon max age in photon-time, 0 = kind default. */
+  aim: new Uint8Array(MAX_PHOTONS), die: new Float32Array(MAX_PHOTONS)
 };
 function spawn(x,y,z,dx,dy,dz,wl,rgb,kind,u,v){
-  if (P.count >= Math.min(MAX_PHOTONS, state.photonCap)) return;
+  if (P.count >= Math.min(MAX_PHOTONS, state.photonCap)) return -1;
   var i = P.count++;
   P.x[i]=x; P.y[i]=y; P.z[i]=z; P.dx[i]=dx; P.dy[i]=dy; P.dz[i]=dz;
   P.wl[i]=wl; P.r[i]=rgb[0]; P.g[i]=rgb[1]; P.b[i]=rgb[2];
   P.kind[i]=kind; P.u[i]=u||0; P.v[i]=v||0; P.age[i]=0;
   P.ox[i]=x; P.oy[i]=y; P.oz[i]=z; P.mirrored[i]=0;
+  P.aim[i]=0; P.die[i]=0;
+  return i;
 }
 function killPhoton(i){
   var l = --P.count;
@@ -868,11 +873,12 @@ function killPhoton(i){
     P.wl[i]=P.wl[l]; P.age[i]=P.age[l]; P.u[i]=P.u[l]; P.v[i]=P.v[l];
     P.r[i]=P.r[l]; P.g[i]=P.g[l]; P.b[i]=P.b[l]; P.kind[i]=P.kind[l];
     P.ox[i]=P.ox[l]; P.oy[i]=P.oy[l]; P.oz[i]=P.oz[l]; P.mirrored[i]=P.mirrored[l];
+    P.aim[i]=P.aim[l]; P.die[i]=P.die[l];
   }
 }
 function clearPhotons(){ P.count = 0; }
 
-var emitAcc = { lamp:0, laser:0, proj:0, back:0, room:0 };
+var emitAcc = { lamp:0, laser:0, proj:0, back:0, room:0, aim:0 };
 /* spawn a photon leaving a surface point into its inward hemisphere */
 function spawnSurface(x,y,z,nx,ny,nz,rgb,kind,u,v){
   var tx = Math.abs(ny)>0.9 ? 1 : -nz, tz = Math.abs(ny)>0.9 ? 0 : nx;
@@ -881,71 +887,317 @@ function spawnSurface(x,y,z,nx,ny,nz,rgb,kind,u,v){
   var a = (Math.random()-0.5)*1.5, b = (Math.random()-0.5)*1.5;
   var dx = nx*1.05 + tx*a + bx*b, dy = ny*1.05 + by*b, dz = nz*1.05 + tz*a + bz*b;
   var len = Math.hypot(dx,dy,dz) || 1;
-  var jit = 0.82 + Math.random()*0.36;
+  var jit = 0.9 + Math.random()*0.2;
   spawn(x,y,z, dx/len, dy/len, dz/len,
         estimateWavelength(rgb[0],rgb[1],rgb[2]),
         [Math.min(255,rgb[0]*jit), Math.min(255,rgb[1]*jit), Math.min(255,rgb[2]*jit)],
         kind, u, v);
 }
-/* Full Photon Room: sample a point on some room surface and emit its color.
-   Every surface becomes a light source, so the Eye image is nothing but
-   absorbed photons — the room renders itself through your iris. */
+/* ================= surface radiance palette =================
+   Emission colors are surface radiance (albedo x room lighting), calibrated
+   to what God view's lit materials actually look like, with a gain factor
+   for retinal accumulation equilibrium (splats fade at the shutter rate
+   while they accumulate, so steady-state brightness sits below the splat
+   color). Same palette feeds ambient and eye-bound photons, so both agree. */
+var SURF = {
+  floor: [36,54,104], floorLine: [100,150,205],
+  wallUp: [54,78,142], wallLow: [42,62,112], wallStrip: [100,210,245],
+  ceiling: [16,20,34], ceilStrip: [210,233,252],
+  benchTop: [52,74,124], benchDark: [38,52,86],
+  propBox: [36,48,76], propBlue: [86,124,170], propPurple: [148,104,180], propBook: [174,90,120],
+  pillar: [44,60,98], board: [220,232,246], boardInk: [70,95,135],
+  frame: [30,40,64], mirrorFrame: [118,140,168],
+  lampShade: [248,214,168], lampShadeTop: [242,200,140], brass: [178,132,74],
+  laserBody: [82,70,146], laserDark: [42,52,84],
+  projBody: [46,60,100], projDark: [32,44,72], lens: [255,242,205]
+};
+var BENCH_POS = [[-3.4,-5.25],[3.8,-5.25],[-6.5,5.25],[5.5,5.25]];
+function floorColor(x, z){
+  var gx = Math.abs(x-Math.round(x)), gz = Math.abs(z-Math.round(z));
+  return (gx<0.03 || gz<0.03) ? SURF.floorLine : SURF.floor;
+}
+function wallColor(y, along){
+  if (Math.abs(y-1.32) < 0.04) return SURF.wallStrip;
+  var c = y < 1.23 ? SURF.wallLow : SURF.wallUp;
+  var seam = Math.abs(along/1.25 - Math.round(along/1.25));
+  if (seam < 0.016) return [c[0]*0.78, c[1]*0.78, c[2]*0.82];
+  return c;
+}
+function ceilingColor(x, z){
+  var strip = Math.abs(Math.abs(z)-3.4) < 0.15 &&
+    ((x>-7.5&&x<-4.5)||(x>-1.5&&x<1.5)||(x>4.5&&x<7.5));
+  return strip ? SURF.ceilStrip : SURF.ceiling;
+}
+function mirrorColor(lu, lv){ /* lu,lv in 0..1 across the glass, gradient + streaks like God view */
+  var t = clamp((lu+lv)/2, 0, 1);
+  var r = lerp(128,228,t), g = lerp(162,248,t), b = lerp(202,255,t);
+  var streak = (lu*0.9+lv*1.3) % 1;
+  if (streak > 0.42 && streak < 0.58){ r+=22; g+=18; b+=10; }
+  return [Math.min(255,r), Math.min(255,g), Math.min(255,b)];
+}
+function boardColor(z, y){
+  var diag = Math.abs((y-1.75) - (z+3.9)*0.42) < 0.035 && z>-4.0 && z<-2.2;
+  var ring = Math.abs(Math.hypot(z+1.35, y-2.55)-0.42) < 0.035;
+  var text = y>2.82 && y<2.98 && z>-3.95 && z<-1.6 && (Math.floor((z+4)*9)%2===0);
+  return (diag||ring||text) ? SURF.boardInk : SURF.board;
+}
+
+/* ================= analytic scene raycast =================
+   Reverse raycasting, per absorbed-photon source: cast a ray from the eye,
+   the nearest surface it hits is where a photon that can reach this eye
+   must have come from. Nearest-hit gives correct occlusion/silhouettes for
+   free, and sampling directions uniformly across the view frustum gives
+   uniform angular density — the two things forward hemisphere emission
+   cannot do at toy light speed (measured: ~50 absorptions/sec, giant
+   blobs, no image). Only photons that can reach the pupil are simulated;
+   a smaller ambient stream still fills the room volume for frozen walks. */
+var HIT = { t: Infinity, kind: 5, r: 0, g: 0, b: 0, u: 0, v: 0 };
+function hitReset(){ HIT.t = Infinity; HIT.kind = 5; HIT.u = 0; HIT.v = 0; }
+function hitConsider(t, rgb, kind, u, v){
+  if (t > 0.04 && t < HIT.t){
+    HIT.t = t; HIT.kind = kind || 5; HIT.u = u || 0; HIT.v = v || 0;
+    HIT.r = rgb[0]; HIT.g = rgb[1]; HIT.b = rgb[2];
+  }
+}
+function rayAABB(ox,oy,oz,dx,dy,dz, minx,miny,minz, maxx,maxy,maxz){
+  var t0 = 0, t1 = Infinity, inv, ta, tb;
+  if (Math.abs(dx) < 1e-9){ if (ox<minx || ox>maxx) return -1; }
+  else { inv=1/dx; ta=(minx-ox)*inv; tb=(maxx-ox)*inv;
+    if (ta>tb){ var s=ta; ta=tb; tb=s; } if (ta>t0)t0=ta; if (tb<t1)t1=tb; if (t0>t1) return -1; }
+  if (Math.abs(dy) < 1e-9){ if (oy<miny || oy>maxy) return -1; }
+  else { inv=1/dy; ta=(miny-oy)*inv; tb=(maxy-oy)*inv;
+    if (ta>tb){ var s2=ta; ta=tb; tb=s2; } if (ta>t0)t0=ta; if (tb<t1)t1=tb; if (t0>t1) return -1; }
+  if (Math.abs(dz) < 1e-9){ if (oz<minz || oz>maxz) return -1; }
+  else { inv=1/dz; ta=(minz-oz)*inv; tb=(maxz-oz)*inv;
+    if (ta>tb){ var s3=ta; ta=tb; tb=s3; } if (ta>t0)t0=ta; if (tb<t1)t1=tb; if (t0>t1) return -1; }
+  return t0 > 0.04 ? t0 : -1; /* origin inside the box does not count */
+}
+function raySphere(ox,oy,oz,dx,dy,dz, cx,cy,cz, rad){
+  var lx=cx-ox, ly=cy-oy, lz=cz-oz;
+  var tca = lx*dx+ly*dy+lz*dz;
+  var d2 = lx*lx+ly*ly+lz*lz - tca*tca;
+  if (d2 > rad*rad) return -1;
+  var t = tca - Math.sqrt(rad*rad-d2);
+  return t > 0.04 ? t : -1;
+}
+/* occludersOnly: skip room shell surfaces (walls/floor/ceiling/screen/board)
+   — used to test whether a reconstructed source is hidden behind furniture. */
+function raycastScene(ox,oy,oz,dx,dy,dz, occludersOnly){
+  hitReset();
+  var t, px, py, pz, i;
+  if (!occludersOnly){
+    /* room shell: eye is inside the box, nearest plane along the ray wins */
+    if (dy < -1e-9){ t = -oy/dy; px=ox+dx*t; pz=oz+dz*t;
+      if (Math.abs(px)<=ROOM.x && Math.abs(pz)<=ROOM.z) hitConsider(t, floorColor(px,pz)); }
+    if (dy > 1e-9){ t = (ROOM.h-oy)/dy; px=ox+dx*t; pz=oz+dz*t;
+      if (Math.abs(px)<=ROOM.x && Math.abs(pz)<=ROOM.z) hitConsider(t, ceilingColor(px,pz)); }
+    if (dz < -1e-9){ t = (-ROOM.z-oz)/dz; px=ox+dx*t; py=oy+dy*t;
+      if (Math.abs(px)<=ROOM.x && py>=0 && py<=ROOM.h) hitConsider(t, wallColor(py,px)); }
+    if (dz > 1e-9){ t = (ROOM.z-oz)/dz; px=ox+dx*t; py=oy+dy*t;
+      if (Math.abs(px)<=ROOM.x && py>=0 && py<=ROOM.h) hitConsider(t, wallColor(py,px)); }
+    if (dx < -1e-9){ t = (-ROOM.x-ox)/dx; py=oy+dy*t; pz=oz+dz*t;
+      if (Math.abs(pz)<=ROOM.z && py>=0 && py<=ROOM.h){
+        if (!ar.active && pz>-4.1 && pz<-0.7 && py>1.25 && py<3.15)
+          hitConsider(t, boardColor(pz,py));
+        else hitConsider(t, wallColor(py,pz));
+      } }
+    if (dx > 1e-9){ t = (ROOM.x-ox)/dx; py=oy+dy*t; pz=oz+dz*t;
+      if (Math.abs(pz)<=ROOM.z && py>=0 && py<=ROOM.h) hitConsider(t, wallColor(py,pz)); }
+    /* the screen image itself */
+    if (dx > 1e-9){
+      t = (SCREEN.x-ox)/dx; py=oy+dy*t; pz=oz+dz*t;
+      if (py>=SCREEN.y0 && py<=SCREEN.y1 && Math.abs(pz)<=SCREEN.w/2){
+        var su = (pz+SCREEN.w/2)/SCREEN.w, sv = (SCREEN.y1-py)/(SCREEN.y1-SCREEN.y0);
+        var sc = samplePixel(su, sv);
+        var gain = state.mode==="proj" ? 1.4 : 1.35;
+        hitConsider(t, [Math.min(255,sc[0]*gain), Math.min(255,sc[1]*gain), Math.min(255,sc[2]*gain)], 4, su, sv);
+      }
+    }
+  }
+  /* screen frame border */
+  hitConsider(rayAABB(ox,oy,oz,dx,dy,dz,
+    SCREEN.x+0.03, SCREEN.y0-0.15, -SCREEN.w/2-0.15,
+    SCREEN.x+0.17, SCREEN.y1+0.15,  SCREEN.w/2+0.15), SURF.frame);
+  if (!ar.active){
+    /* benches + props + pillars (virtual shell furniture) */
+    for (i=0;i<BENCH_POS.length;i++){
+      var bx=BENCH_POS[i][0], bz=BENCH_POS[i][1];
+      hitConsider(rayAABB(ox,oy,oz,dx,dy,dz, bx-1.6,0.87,bz-0.5, bx+1.6,0.97,bz+0.5), SURF.benchTop);
+      hitConsider(rayAABB(ox,oy,oz,dx,dy,dz, bx-1.35,0.97,bz-0.28, bx-0.55,1.31,bz+0.28), SURF.propBox);
+      hitConsider(rayAABB(ox,oy,oz,dx,dy,dz, bx+0.41,0.97,bz+0.09, bx+0.59,1.39,bz+0.27), SURF.propBlue);
+      hitConsider(rayAABB(ox,oy,oz,dx,dy,dz, bx+0.79,0.97,bz-0.21, bx+0.91,1.27,bz-0.09), SURF.propPurple);
+      hitConsider(rayAABB(ox,oy,oz,dx,dy,dz, bx+1.0,0.97,bz-0.08, bx+1.5,1.05,bz+0.28), SURF.propBook);
+      [[-1.45,-0.4],[1.45,-0.4],[-1.45,0.4],[1.45,0.4]].forEach(function(p){
+        hitConsider(rayAABB(ox,oy,oz,dx,dy,dz,
+          bx+p[0]-0.045,0,bz+p[1]-0.045, bx+p[0]+0.045,0.92,bz+p[1]+0.045), SURF.benchDark);
+      });
+    }
+    [[-9.55,-5.55],[9.55,-5.55],[-9.55,5.55],[9.55,5.55]].forEach(function(p){
+      hitConsider(rayAABB(ox,oy,oz,dx,dy,dz,
+        p[0]-0.25,0,p[1]-0.25, p[0]+0.25,ROOM.h,p[1]+0.25), SURF.pillar);
+    });
+  }
+  /* mirrors: frame rect + glass rect on their true plane */
+  for (i=0;i<mirrors.length;i++){
+    var m=mirrors[i], mnx=Math.cos(m.yaw), mnz=Math.sin(m.yaw);
+    var denom = dx*mnx+dz*mnz;
+    if (Math.abs(denom) < 1e-9) continue;
+    t = ((m.x-ox)*mnx+(m.z-oz)*mnz)/denom;
+    if (t <= 0.04) continue;
+    px=ox+dx*t; py=oy+dy*t; pz=oz+dz*t;
+    var tang = (px-m.x)*(-mnz)+(pz-m.z)*mnx;
+    var ly = py-m.baseY;
+    if (Math.abs(tang) <= m.w/2 && ly>=m.y0 && ly<=m.y1)
+      hitConsider(t, mirrorColor(tang/m.w+0.5, (ly-m.y0)/(m.y1-m.y0)));
+    else if (Math.abs(tang) <= m.w/2+0.07 && ly>=m.y0-0.07 && ly<=m.y1+0.07)
+      hitConsider(t, SURF.mirrorFrame);
+  }
+  /* lamp (lab) */
+  if (state.mode==="lab"){
+    var ly0=lamp.baseY;
+    hitConsider(rayAABB(ox,oy,oz,dx,dy,dz,
+      lamp.x-0.34,ly0+lamp.h-0.09,lamp.z-0.34, lamp.x+0.34,ly0+lamp.h+0.12,lamp.z+0.34),
+      state.lampOn ? SURF.lampShade : SURF.brass);
+    hitConsider(rayAABB(ox,oy,oz,dx,dy,dz,
+      lamp.x-0.20,ly0+lamp.h+0.12,lamp.z-0.20, lamp.x+0.20,ly0+lamp.h+0.33,lamp.z+0.20),
+      state.lampOn ? SURF.lampShadeTop : SURF.brass);
+    hitConsider(rayAABB(ox,oy,oz,dx,dy,dz,
+      lamp.x-0.035,ly0,lamp.z-0.035, lamp.x+0.035,ly0+lamp.h-0.12,lamp.z+0.035), SURF.brass);
+    hitConsider(rayAABB(ox,oy,oz,dx,dy,dz,
+      lamp.x-0.36,ly0,lamp.z-0.36, lamp.x+0.36,ly0+0.06,lamp.z+0.36), SURF.brass);
+  }
+  /* laser body as an oriented box along its aim, aperture glowing */
+  var ld = laserDir();
+  var lrx=-ld.z, lrz=ld.x, lrl=Math.hypot(lrx,lrz);
+  if (lrl < 0.01){ lrx=1; lrz=0; lrl=1; }
+  lrx/=lrl; lrz/=lrl;
+  var lux=ld.y*lrz, luy=ld.z*lrx-ld.x*lrz, luz=-ld.y*lrx; /* third axis = f x r */
+  var lcx=laser.x, lcy=laser.baseY+laser.h, lcz=laser.z;
+  var relx=ox-lcx, rely=oy-lcy, relz=oz-lcz;
+  var lo=[relx*ld.x+rely*ld.y+relz*ld.z, relx*lrx+relz*lrz, relx*lux+rely*luy+relz*luz];
+  var ldir=[dx*ld.x+dy*ld.y+dz*ld.z, dx*lrx+dz*lrz, dx*lux+dy*luy+dz*luz];
+  hitConsider(rayAABB(lo[0],lo[1],lo[2],ldir[0],ldir[1],ldir[2],
+    -0.36,-0.17,-0.15, 0.36,0.17,0.15), SURF.laserBody);
+  hitConsider(rayAABB(lo[0],lo[1],lo[2],ldir[0],ldir[1],ldir[2],
+    0.33,-0.09,-0.09, 0.67,0.09,0.09), SURF.laserDark);
+  var lc2 = wavelengthRGB(state.laserWL);
+  hitConsider(raySphere(ox,oy,oz,dx,dy,dz,
+    lcx+ld.x*0.68, lcy+ld.y*0.68, lcz+ld.z*0.68, 0.075),
+    state.laserOn ? lc2 : SURF.laserDark);
+  /* projector (proj mode) */
+  if (state.mode==="proj"){
+    var py0=projector.baseY;
+    hitConsider(rayAABB(ox,oy,oz,dx,dy,dz,
+      projector.x-0.39,py0+1.28,projector.z-0.30, projector.x+0.39,py0+1.70,projector.z+0.30), SURF.projBody);
+    hitConsider(rayAABB(ox,oy,oz,dx,dy,dz,
+      projector.x+0.37,py0+1.33,projector.z-0.16, projector.x+0.59,py0+1.65,projector.z+0.16), SURF.projDark);
+    hitConsider(rayAABB(ox,oy,oz,dx,dy,dz,
+      projector.x+0.58,py0+1.385,projector.z-0.105, projector.x+0.62,py0+1.595,projector.z+0.105), SURF.lens);
+    hitConsider(rayAABB(ox,oy,oz,dx,dy,dz,
+      projector.x-0.425,py0+0.90,projector.z-0.325, projector.x+0.425,py0+1.0,projector.z+0.325), SURF.projDark);
+    [[-0.36,-0.26],[0.36,-0.26],[-0.36,0.26],[0.36,0.26]].forEach(function(p){
+      hitConsider(rayAABB(ox,oy,oz,dx,dy,dz,
+        projector.x+p[0]-0.035,py0,projector.z+p[1]-0.035,
+        projector.x+p[0]+0.035,py0+0.95,projector.z+p[1]+0.035), SURF.projDark);
+    });
+  }
+  return HIT.t === Infinity ? null : HIT;
+}
+/* Emit one eye-bound room photon: reverse-raycast a frustum direction to
+   its source surface, then launch the photon from there toward the eye
+   (led for walking velocity, jittered across the aperture disc). It still
+   travels at c, still hangs frozen, still must be intercepted to be seen —
+   we just don't simulate the ~99% of surface photons that miss the pupil. */
+function emitEyePhoton(){
+  var w = eyeCanvas.width || 1280, h = eyeCanvas.height || 800;
+  var focal = eyeFocal(w, h);
+  var tanH = (w/2)/focal, tanV = (h/2)/focal;
+  var g = gazeVec(), r = rightVec();
+  var up = { x: r.y*g.z - r.z*g.y, y: r.z*g.x - r.x*g.z, z: r.x*g.y - r.y*g.x };
+  var sx = (Math.random()*2-1)*1.12, sy = (Math.random()*2-1)*1.12;
+  var dx = g.x + r.x*sx*tanH + up.x*sy*tanV;
+  var dy = g.y + up.y*sy*tanV;
+  var dz = g.z + r.z*sx*tanH + up.z*sy*tanV;
+  var dl = Math.hypot(dx,dy,dz) || 1; dx/=dl; dy/=dl; dz/=dl;
+  var hit = raycastScene(player.x, player.y, player.z, dx, dy, dz, false);
+  if (!hit) return;
+  var hx = player.x+dx*hit.t, hy = player.y+dy*hit.t, hz = player.z+dz*hit.t;
+  var back = Math.min(0.12, hit.t*0.4);
+  var px = hx-dx*back, py = hy-dy*back, pz = hz-dz*back;
+  var travel = hit.t/photonSpeed();
+  var leadX = player.vx*travel, leadY = player.vy*travel, leadZ = player.vz*travel;
+  var leadLen = Math.hypot(leadX,leadY,leadZ);
+  if (leadLen > 0.45){ var ls=0.45/leadLen; leadX*=ls; leadY*=ls; leadZ*=ls; }
+  var ja = Math.random()*2*Math.PI, jr = 0.16*Math.sqrt(Math.random());
+  var tx = player.x+leadX + r.x*Math.cos(ja)*jr + up.x*Math.sin(ja)*jr;
+  var ty = player.y+leadY + up.y*Math.sin(ja)*jr;
+  var tz = player.z+leadZ + r.z*Math.cos(ja)*jr + up.z*Math.sin(ja)*jr;
+  var vx = tx-px, vy = ty-py, vz = tz-pz;
+  var vl = Math.hypot(vx,vy,vz) || 1;
+  var rgb = [hit.r, hit.g, hit.b];
+  var idx = spawn(px,py,pz, vx/vl,vy/vl,vz/vl,
+                  estimateWavelength(rgb[0],rgb[1],rgb[2]), rgb, hit.kind, hit.u, hit.v);
+  if (idx >= 0){
+    P.ox[idx]=hx; P.oy[idx]=hy; P.oz[idx]=hz; /* true source point */
+    P.aim[idx]=1;
+    P.die[idx]=travel+0.45; /* missed the pupil -> absorbed by the room */
+  }
+}
+
+/* Full Photon Room (ambient stream): sample a point on some room surface
+   and emit its color into the hemisphere. This fills the room volume so
+   frozen walks and God-view Reveal still have a suspended field; the
+   eye-bound stream above is what builds the coherent retinal image. */
 function emitRoomPhoton(){
   var r = Math.random();
   var x,y,z,u,v,rgb;
-  if (r < 0.20){ /* floor tiles */
+  if (r < 0.20){ /* floor grid */
     x = (Math.random()*2-1)*(ROOM.x-0.1); z = (Math.random()*2-1)*(ROOM.z-0.1);
-    var tile = (Math.floor((x+ROOM.x)/2)+Math.floor((z+ROOM.z)/2))%2;
-    rgb = tile ? [40,54,80] : [31,42,64];
-    if (Math.abs(((x+ROOM.x)%2))<0.05 || Math.abs(((z+ROOM.z)%2))<0.05) rgb=[70,120,165];
-    spawnSurface(x,0.03,z, 0,1,0, rgb, 5);
+    spawnSurface(x,0.03,z, 0,1,0, floorColor(x,z), 5);
   } else if (r < 0.52){ /* walls */
     var wallPick = Math.random(); y = Math.random()*ROOM.h;
-    rgb = y<1.2 ? [37,50,77] : [47,62,93];
-    if (Math.abs(y-1.32)<0.045) rgb=[70,200,235];
-    if (wallPick<0.3){ x=(Math.random()*2-1)*ROOM.x; spawnSurface(x,y,-ROOM.z+0.03, 0,0,1, rgb,5); }
-    else if (wallPick<0.6){ x=(Math.random()*2-1)*ROOM.x; spawnSurface(x,y,ROOM.z-0.03, 0,0,-1, rgb,5); }
+    if (wallPick<0.3){ x=(Math.random()*2-1)*ROOM.x; spawnSurface(x,y,-ROOM.z+0.03, 0,0,1, wallColor(y,x),5); }
+    else if (wallPick<0.6){ x=(Math.random()*2-1)*ROOM.x; spawnSurface(x,y,ROOM.z-0.03, 0,0,-1, wallColor(y,x),5); }
     else if (wallPick<0.8){ z=(Math.random()*2-1)*ROOM.z;
-      if (z>-4.1 && z<-0.7 && y>1.25 && y<3.15) rgb = Math.random()<0.18?[45,70,110]:[222,231,242];
+      rgb = (!ar.active && z>-4.1 && z<-0.7 && y>1.25 && y<3.15) ? boardColor(z,y) : wallColor(y,z);
       spawnSurface(-ROOM.x+0.03,y,z, 1,0,0, rgb,5); }
-    else { z=(Math.random()*2-1)*ROOM.z; spawnSurface(ROOM.x-0.03,y,z, -1,0,0, rgb,5); }
+    else { z=(Math.random()*2-1)*ROOM.z; spawnSurface(ROOM.x-0.03,y,z, -1,0,0, wallColor(y,z),5); }
   } else if (r < 0.62){ /* ceiling + light strips */
     x=(Math.random()*2-1)*ROOM.x; z=(Math.random()*2-1)*ROOM.z;
-    var strip = Math.abs(Math.abs(z)-3.4)<0.16 &&
-      ((x>-7.5&&x<-4.5)||(x>-1.5&&x<1.5)||(x>4.5&&x<7.5));
-    spawnSurface(x,ROOM.h-0.03,z, 0,-1,0, strip?[195,225,255]:[24,33,52], 5);
+    spawnSurface(x,ROOM.h-0.03,z, 0,-1,0, ceilingColor(x,z), 5);
   } else if (r < 0.80){ /* the screen image itself, per region */
     u=Math.random(); v=Math.random(); rgb=samplePixel(u,v);
     spawnSurface(SCREEN.x-0.04, lerp(SCREEN.y1,SCREEN.y0,v), lerp(-SCREEN.w/2,SCREEN.w/2,u),
                  -1,0,0, rgb, 4, u, v);
   } else if (r < 0.90 && ar.active){ /* AR: no virtual benches — floor instead */
     x = (Math.random()*2-1)*(ROOM.x-0.1); z = (Math.random()*2-1)*(ROOM.z-0.1);
-    spawnSurface(x,0.03,z, 0,1,0, [36,48,72], 5);
+    spawnSurface(x,0.03,z, 0,1,0, floorColor(x,z), 5);
   } else if (r < 0.90){ /* benches + props */
-    var benches=[[-3.4,-5.25],[3.8,-5.25],[-6.5,5.25],[5.5,5.25]];
-    var bn=benches[Math.floor(Math.random()*4)];
+    var bn=BENCH_POS[Math.floor(Math.random()*4)];
     x=bn[0]+(Math.random()-0.5)*3.1; z=bn[1]+(Math.random()-0.5)*0.9;
-    rgb=[[42,56,82],[61,90,128],[122,74,143],[143,61,90]][Math.floor(Math.random()*4)];
+    rgb=[SURF.benchTop,SURF.propBlue,SURF.propPurple,SURF.propBook][Math.floor(Math.random()*4)];
     spawnSurface(x,1.0,z, 0,1,0, rgb, 5);
   } else { /* devices + mirrors */
     var pick=Math.random();
     if (pick<0.3 && state.mode==="lab")
       spawnSurface(lamp.x+(Math.random()-0.5)*0.3, lamp.baseY+lamp.h+(Math.random()-0.5)*0.3,
                    lamp.z+(Math.random()-0.5)*0.3, Math.random()-0.5,0.4,Math.random()-0.5,
-                   [255,196,122], 5);
+                   SURF.lampShade, 5);
     else if (pick<0.55){
       var lc=wavelengthRGB(state.laserWL);
       spawnSurface(laser.x+(Math.random()-0.5)*0.7, laser.baseY+laser.h+(Math.random()-0.5)*0.3,
                    laser.z+(Math.random()-0.5)*0.35, Math.random()-0.5,0.5,Math.random()-0.5,
-                   state.laserOn?lc:[80,70,130], 5);
+                   state.laserOn?lc:SURF.laserBody, 5);
     } else if (pick<0.75 && state.mode==="proj")
-      spawnSurface(projector.x+0.6, projector.baseY+projector.h, projector.z, 1,0.1,0, [255,240,200], 5);
+      spawnSurface(projector.x+0.6, projector.baseY+projector.h, projector.z, 1,0.1,0, SURF.lens, 5);
     else {
       var m=mirrors[Math.floor(Math.random()*3)];
       var tx2=-Math.sin(m.yaw), tz2=Math.cos(m.yaw), off=(Math.random()-0.5)*m.w;
-      spawnSurface(m.x+tx2*off+Math.cos(m.yaw)*0.04, m.baseY+lerp(m.y0,m.y1,Math.random()),
+      var my=lerp(m.y0,m.y1,Math.random());
+      spawnSurface(m.x+tx2*off+Math.cos(m.yaw)*0.04, m.baseY+my,
                    m.z+tz2*off+Math.sin(m.yaw)*0.04,
-                   Math.cos(m.yaw),0,Math.sin(m.yaw), [185,220,255], 5);
+                   Math.cos(m.yaw),0,Math.sin(m.yaw),
+                   mirrorColor(off/m.w+0.5,(my-m.y0)/(m.y1-m.y0)), 5);
     }
   }
 }
@@ -956,6 +1208,18 @@ function laserDir(){
 function emit(dt){
   if (state.frozen) return;
   var i, n;
+  /* Full Photon Room first, so the eye-bound stream is never starved by the
+     photon cap: ~9,800 reverse-raycast photons/sec bound for the pupil
+     (the retinal image) plus a thinner ambient stream filling the volume
+     (frozen walks / Reveal). Density slider scales both. */
+  if (state.fullRoom){
+    emitAcc.aim += dt*9800*state.roomDensity*emitScale;
+    n = Math.floor(emitAcc.aim); emitAcc.aim -= n;
+    for (i=0;i<n;i++) emitEyePhoton();
+    emitAcc.room += dt*1000*state.roomDensity*emitScale;
+    n = Math.floor(emitAcc.room); emitAcc.room -= n;
+    for (i=0;i<n;i++) emitRoomPhoton();
+  }
   if (state.mode==="lab" && state.lampOn){
     emitAcc.lamp += dt*850*state.lampRate*emitScale; n = Math.floor(emitAcc.lamp); emitAcc.lamp -= n;
     for (i=0;i<n;i++){
@@ -1000,7 +1264,10 @@ function emit(dt){
   /* backlight: every region of the image glows and throws its own photons.
      Dense by design — slow time down and walk through the flood. */
   if (state.backlight && state.backlightRate>0){
-    var backRate = (state.mode==="proj" ? 2100 : 900) * state.backlightRate * emitScale;
+    /* in Full Photon Room the screen already emits via the eye-bound stream;
+       keep a thinner backlight flood so the cap serves the whole room */
+    var backRate = (state.mode==="proj" ? 2100 : 900) * state.backlightRate * emitScale *
+      (state.fullRoom ? 0.4 : 1);
     emitAcc.back += dt*backRate; n = Math.floor(emitAcc.back); emitAcc.back -= n;
     for (i=0;i<n;i++){
       var bu=0, bv=0, brgb=[0,0,0], bt=0;
@@ -1009,12 +1276,6 @@ function emit(dt){
       spawnSurface(SCREEN.x-0.04, lerp(SCREEN.y1,SCREEN.y0,bv), lerp(-SCREEN.w/2,SCREEN.w/2,bu),
                    -1,0,0, brgb, 4, bu, bv);
     }
-  }
-  /* full photon room: the whole room renders itself through your iris */
-  if (state.fullRoom){
-    emitAcc.room += dt*5600*state.roomDensity*emitScale;
-    n = Math.floor(emitAcc.room); emitAcc.room -= n;
-    for (i=0;i<n;i++) emitRoomPhoton();
   }
 }
 
@@ -1031,7 +1292,10 @@ function stepPhotons(dt){
   wallFlash = Math.max(0, wallFlash - dt*2.4);
   for (var i=P.count-1;i>=0;i--){
     P.age[i] += dt;
-    var maxAge = (P.kind[i]===2||P.kind[i]===3) ? 10 : (P.kind[i]>=4) ? 3.6 : 3.2;
+    var maxAge = P.die[i] > 0 ? P.die[i]
+      : (P.kind[i]===2||P.kind[i]===3) ? 8
+      : P.kind[i]===4 ? 2.4 : P.kind[i]===5 ? 2.0
+      : P.kind[i]===0 ? 2.6 : 3.2;
     if (P.age[i] > maxAge){ killPhoton(i); continue; }
     var nx = P.x[i] + P.dx[i]*sp*dt;
     var ny = P.y[i] + P.dy[i]*sp*dt;
@@ -1092,7 +1356,18 @@ function stepPhotons(dt){
   }
 }
 
-/* ============================== eye view splats ============================== */
+/* ============================== eye view splats ==============================
+   One projection for both views: Eye view is a pinhole camera with EXACTLY
+   the God camera's vertical FOV and square pixels, so a reconstructed
+   source lands on the same screen point in both views. (The old eye focal,
+   0.95 x short edge, was a 1.38x zoom vs God view — objects were bigger
+   and pushed outward, so the two views could never line up.) In AR the
+   phone camera owns the real FOV, so splats keep the wider phone framing. */
+function godFovY(aspect){ return aspect < 0.9 ? 86 : 72; }
+function eyeFocal(w, h){
+  if (ar.active) return Math.min(w, h)*0.95;
+  return (h/2) / Math.tan(godFovY(w/h)*Math.PI/360);
+}
 var spriteCache = {};
 function splatSprite(rgb){
   var key = (rgb[0]>>4)+","+(rgb[1]>>4)+","+(rgb[2]>>4);
@@ -1102,29 +1377,31 @@ function splatSprite(rgb){
   s = document.createElement("canvas"); s.width = s.height = 64;
   var c = s.getContext("2d");
   var grad = c.createRadialGradient(32,32,0,32,32,32);
-  grad.addColorStop(0, rgbStr(rgb, 0.95));
-  grad.addColorStop(0.35, rgbStr(rgb, 0.5));
+  grad.addColorStop(0, rgbStr(rgb, 1));
+  grad.addColorStop(0.55, rgbStr(rgb, 0.88));
+  grad.addColorStop(0.85, rgbStr(rgb, 0.45));
   grad.addColorStop(1, rgbStr(rgb, 0));
   c.fillStyle = grad; c.fillRect(0,0,64,64);
   spriteCache[key] = s;
   return s;
 }
 var splatsThisFrame = 0;
-function eyeSplat(rgb, forward, rightC, upC, kind, alphaScale){
-  if (splatsThisFrame > (ar.active ? 300 : 420)) return;
-  splatsThisFrame++;
+/* bf/br/bu: unit direction in eye space (forward/right/up). radiusPx and
+   alpha are decided by the caller (raw vs reconstructed, source distance).
+   Source-over compositing: overlapping splats from one surface converge to
+   that surface's color instead of additively blowing out to white. */
+function eyeSplat(rgb, bf, br, bu, radiusPx, alpha){
+  if (bf < 0.04 || alpha <= 0.003) return;
+  if (splatsThisFrame > (ar.active ? 520 : 1100)) return;
   var w = eyeCanvas.width, h = eyeCanvas.height;
-  /* pinhole focal from the short edge: landscape unchanged, portrait phone
-     AR gets a camera-like field of view instead of a 2x zoom */
-  var focal = Math.min(w, h)*0.95;
-  var denom = Math.max(forward, 0.09);
-  var sx = w/2 + clamp(rightC/denom, -1.6, 1.6)*focal;
-  var sy = h/2 - clamp(upC/denom, -1.1, 1.1)*focal;
-  var base = kind===1 ? 0.026 : kind===0 ? 0.042 : kind===5 ? 0.058 : kind===4 ? 0.046 : 0.036;
-  var size = base * Math.min(w, h) * state.photonSize * (1.25 - clamp(forward,0,EYE_R)/EYE_R*0.45);
-  ectx.globalCompositeOperation = "lighter";
-  ectx.globalAlpha = clamp((kind===1 ? 0.95 : 0.8) * state.photonBright * (alphaScale===undefined?1:alphaScale), 0, 1);
-  ectx.drawImage(splatSprite(rgb), sx-size, sy-size, size*2, size*2);
+  var focal = eyeFocal(w, h);
+  var sx = w/2 + (br/bf)*focal;
+  var sy = h/2 - (bu/bf)*focal;
+  if (sx < -radiusPx || sx > w+radiusPx || sy < -radiusPx || sy > h+radiusPx) return;
+  splatsThisFrame++;
+  ectx.globalCompositeOperation = "source-over";
+  ectx.globalAlpha = clamp(alpha, 0, 1);
+  ectx.drawImage(splatSprite(rgb), sx-radiusPx, sy-radiusPx, radiusPx*2, radiusPx*2);
   ectx.globalAlpha = 1;
 }
 /* Persistence: the shutter time is the retinal fade time constant (tau).
@@ -1183,7 +1460,7 @@ function drawRoomBox(){
   bctx.clearRect(0,0,w,h);
   var g = gazeVec(), r = rightVec();
   var up = { x: r.y*g.z - r.z*g.y, y: r.z*g.x - r.x*g.z, z: r.x*g.y - r.y*g.x };
-  var focal = Math.min(w, h)*0.95;
+  var focal = eyeFocal(w, h); /* same projection as Eye view and God view */
   function cam(p){
     var relX = p[0]-player.x, relY = p[1]-player.y, relZ = p[2]-player.z;
     return [
@@ -1264,24 +1541,56 @@ function absorb(i, forward, rightC, upC, dist){
   var g = gazeVec(), r = rightVec();
   var upv = { x: r.y*g.z - r.z*g.y, y: r.z*g.x - r.x*g.z, z: r.x*g.y - r.y*g.x };
   var recon = state.recon;
-  var bf = forward, br = rightC, bu = upC, alphaScale = 1;
+  /* raw bearing: where the photon intercepted you. Reconstructed bearing:
+     the actual source/surface point projected through the same pinhole
+     camera as God view — bearing AND distance, not direction at fixed
+     depth, so splat size and occlusion follow the source geometry. */
+  var rawD = Math.max(dist, 0.01);
+  var bf = forward/rawD, br = rightC/rawD, bu = upC/rawD, alphaScale = 1;
+  var ox = P.ox[i]-player.x, oy = P.oy[i]-player.y, oz = P.oz[i]-player.z;
+  var od = Math.hypot(ox,oy,oz) || 0.01;
   if (recon > 0){
-    var ox = P.ox[i]-player.x, oy = P.oy[i]-player.y, oz = P.oz[i]-player.z;
-    var od = Math.hypot(ox,oy,oz) || 0.01;
     var rf = (ox*g.x + oy*g.y + oz*g.z)/od;
     var rr = (ox*r.x + oz*r.z)/od;
     var ru = (ox*upv.x + oy*upv.y + oz*upv.z)/od;
-    var rawD = Math.max(dist, 0.01);
-    bf = lerp(forward/rawD, rf, recon);
-    br = lerp(rightC/rawD, rr, recon);
-    bu = lerp(upC/rawD, ru, recon);
+    bf = lerp(bf, rf, recon);
+    br = lerp(br, rr, recon);
+    bu = lerp(bu, ru, recon);
     var bl = Math.hypot(bf,br,bu) || 1;
     bf/=bl; br/=bl; bu/=bl;
     /* a reconstructed source behind you paints nothing in front of you */
-    alphaScale = clamp((bf+0.15)/0.5, 0, 1);
-    bf *= EYE_R; br *= EYE_R; bu *= EYE_R;
+    alphaScale = clamp((bf+0.05)/0.35, 0, 1);
+    /* occlusion: a surface photon whose source is hidden behind furniture
+       from here could not really have reached your eye — don't paint it
+       through the bench/mirror/device in front of it. Eye-bound photons
+       were nearest-hit tested at emission; mirror virtual images are
+       exempt (the segment legitimately crosses the glass). */
+    if (!P.aim[i] && !P.mirrored[i] && (kind===3 || kind===4 || kind===5)){
+      var occ = raycastScene(player.x, player.y, player.z,
+                             ox/od, oy/od, oz/od, true);
+      if (occ && occ.t < od-0.18) alphaScale *= (1-recon);
+    }
   }
-  eyeSplat(pc.rgb, bf, br, bu, kind, alphaScale);
+  /* splat size: raw = interception blob (nearer = bigger). Reconstructed
+     eye-bound = fixed solid angle per sample (uniform angular density, so
+     constant screen size; density slider trades size for fineness).
+     Other reconstructed = physical surface patch, angular size ~ 1/distance. */
+  var minDim = Math.min(eyeCanvas.width, eyeCanvas.height);
+  var focalPx = eyeFocal(eyeCanvas.width, eyeCanvas.height);
+  var rawR = minDim * (kind===1 ? 0.02 : 0.032) * state.photonSize *
+             (1.15 - clamp(dist,0,EYE_R)/EYE_R*0.35);
+  var reconR;
+  if (P.aim[i])
+    reconR = minDim * 0.0165 * state.photonSize *
+             clamp(1/Math.sqrt(Math.max(0.05,state.roomDensity)), 0.55, 1.9);
+  else {
+    var patch = kind===1 ? 0.045 : kind===0 ? 0.09 : kind===2 ? 0.10 : 0.13;
+    reconR = clamp(focalPx*patch/Math.max(od,0.3),
+                   minDim*0.005, minDim*0.055) * state.photonSize;
+  }
+  var radiusPx = lerp(rawR, reconR, recon);
+  var alpha = (kind===1 ? 0.97 : 0.92) * state.photonBright * alphaScale;
+  eyeSplat(pc.rgb, bf, br, bu, radiusPx, alpha);
 
   /* retina strip: azimuth across, elevation up/down, arrow = travel direction */
   var azimuth = Math.atan2(br, bf);
@@ -1860,10 +2169,14 @@ function syncDevices(){
   var fieldVisible = !ar.active || state.reveal || ar.noOverlay;
   photonPoints.visible = fieldVisible;
   streakLines.visible = fieldVisible;
-  photonPoints.material.size = (state.reveal ? 0.10 : 0.072) * state.photonSize;
+  /* Full Photon Room's eye-bound stream converges on the camera; render it
+     finer/dimmer so God view stays a readable room, not photon snow */
+  photonPoints.material.size =
+    (state.reveal ? 0.10 : state.fullRoom ? 0.042 : 0.072) * state.photonSize;
+  photonPoints.material.opacity = state.fullRoom && !state.reveal ? 0.5 : 0.95;
   haloPoints.material.size = 0.24 * state.photonSize;
   arrowLines.material.opacity = state.reveal ? 0.9 : 0.5;
-  streakLines.material.opacity = state.reveal ? 0.5 : 0.28;
+  streakLines.material.opacity = state.reveal ? 0.5 : state.fullRoom ? 0.12 : 0.28;
 }
 
 function updatePhotonBuffers(){
@@ -1882,6 +2195,12 @@ function updatePhotonBuffers(){
   for (i=0;i<n;i++){
     var x=P.x[i], y=P.y[i], z=P.z[i];
     var pb = state.photonBright;
+    /* near-camera fade: photons about to enter the eye would otherwise
+       render as screen-filling blobs and white out God view */
+    var cdx=x-player.x, cdy=y-player.y, cdz=z-player.z;
+    var nearFade = clamp((Math.sqrt(cdx*cdx+cdy*cdy+cdz*cdz)-0.25)/1.1,
+                         state.reveal ? 0.15 : 0.05, 1);
+    pb *= nearFade;
     var r=Math.min(1,P.r[i]/255*pb), g=Math.min(1,P.g[i]/255*pb), b=Math.min(1,P.b[i]/255*pb);
     var o3=i*3;
     pos[o3]=x; pos[o3+1]=y; pos[o3+2]=z;
@@ -2464,14 +2783,18 @@ $("fullRoomBtn").addEventListener("click", function(){
     ? "✦ Full Photon Room mode — ON (heavy!)"
     : "✦ Full Photon Room mode — off";
   if (state.fullRoom){
-    if (state.photonCap < 16000){
-      state.photonCap = 16000;
-      $("capSlider").value = 16000;
-      $("capVal").textContent = "16,000";
+    if (state.photonCap < 20000){
+      state.photonCap = 20000;
+      $("capSlider").value = 20000;
+      $("capVal").textContent = "20,000";
     }
-    /* reconstructed perception is what makes the room cohere into objects */
-    if (state.recon < 0.5) setRecon(0.85);
+    /* reconstructed perception is what makes the room cohere into objects;
+       at 100% Eye view is a pointillist version of God view, same pose */
+    if (state.recon < 0.5) setRecon(1);
     setView("eye");
+    /* fill the eye-bound stream now so the room is already there when you
+       look (skipped while frozen — standing still must stay dark) */
+    if (effTimeScale() > 0) prewarm(1.3);
   }
   this.blur(); updateHUD();
 });
@@ -2619,7 +2942,9 @@ function updateCaption(){
         : "<b>God view:</b> the whole lab and every photon, for orientation. <b>Click-drag (or touch-drag) the lamp, laser, projector, or mirrors</b> to move them; drag empty space to look. <b>V</b> for Eye view.";
   } else if (state.fullRoom && effTimeScale()>0){
     html = "<b>Full Photon Room:</b> every surface is emitting photons and your whole image is absorbed light" +
-      (state.recon>0.5 ? ", reconstructed back onto the surfaces it left — objects where they really are." : " (raw mode — try the reconstruction blend to make surfaces cohere).") +
+      (state.recon>0.75 ? ", reconstructed back onto the surfaces it left — a pointillist version of God view from this exact spot. Flip <b>V</b> to compare."
+       : state.recon<0.25 ? " (raw mode — slide reconstruction to 100% to make surfaces cohere into the room)."
+       : " (blended perception — slide reconstruction to 100% for the full room, 0% for raw interception).") +
       " Heavy, and worth it.";
   } else if (effTimeScale()>0 && state.timeScale<0.999){
     html = "<b>Time slowed to " + timeScaleLabel(state.timeScale) + ":</b> photons crawl; you don't. Walk alongside a wavefront, or chase down light that was fleeing from you and eat it.";
@@ -2669,7 +2994,7 @@ function resizeStage(){
   if (THREE_OK && renderer){
     renderer.setSize(w, h, false);
     camera.aspect = w/h;
-    camera.fov = camera.aspect < 0.9 ? 86 : 72;
+    camera.fov = godFovY(camera.aspect); /* eyeFocal mirrors this exactly */
     camera.updateProjectionMatrix();
   }
 }
