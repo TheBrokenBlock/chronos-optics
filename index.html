@@ -503,7 +503,7 @@
         <p><b>Raw vs reconstructed seeing:</b> your eyes do a lot to show you the <i>source</i> of the light you see — your brain assumes every photon travelled in a straight line and projects it backward to where it must have come from. The <b>reconstruction blend</b> slider does the same: raw mode paints photons where they hit you; reconstructed mode paints them back on their source or surface. Walk frozen through outgoing projector light reconstructed and it collapses onto the projector itself. Mirror photons reconstruct into the <b>virtual image behind the mirror</b> — your brain is fooled exactly the way real mirrors fool it.</p>
         <p class="rules"><b>Normal vision works like a real eyeball first:</b> every surface — walls, floor, ceiling, benches, screen, devices — scatters light diffusely, photons travel to your eye and enter through the pupil, and the lens maps each one by direction onto your spherical retina. Standing still in flowing light, the image is coherent and stable, formed <b>only</b> from absorbed photons. <b>Full Photon Room mode</b> turns that same stream denser and fills the room's volume with ambient photons too, so the suspended field itself is thick enough to walk through and read. With <b>reconstruction at 100%</b>, Eye view looks like a lower-quality, lens-warped version of God view from the same spot — same room, same objects — built <b>only</b> from absorbed photons: each surface photon is reverse-traced to where it left (diffuse Lambertian scattering, specular only on mirrors), travels to your eye, and is deposited on your retina at its source's bearing. No fake render fills in behind it; the picture is photon density, grain and all. Freeze time and no new photons arrive — the image fades over your shutter time to true black, and only photons you physically walk into can repaint it. It is still <b>resource-heavy</b> and may lag; density and photon-cap controls trade smoothness for completeness.</p>
         <p><b>Almost nothing is capped anymore.</b> Photon cap defaults to 500,000 and runs to 5,000,000 on a log slider (the pool is allocated lazily as photons spawn, and emission/density defaults scale with the cap so the field actually fills toward it), emission/density/brightness/size sliders are logarithmic and go far past sensible (tens of times normal), shutter runs 5 ms to 10 minutes, c and walk speed range from a crawl to faster-than-light cheat territory, and time scale goes up to 8× as well as down to freeze. Defaults are denser than before. The only safeguard is an <b>auto-quality</b> step-down that engages solely under sustained frame-rate collapse and steps back up when things recover — it never preemptively limits you. <b>Every photon travels at exactly the same speed c</b> — lamp, laser, projector, backlight, diffuse surface emission, ambient field, reflected and scattered photons all move at one speed magnitude; only their directions differ, and the c slider / time scale scale all of them together. Most photons now spawn going <b>everywhere</b> — full diffuse hemisphere emission from every surface, the lamp omnidirectional, beams and projector light out and reflected — filling the room volume; your eye absorbs whichever ones actually reach it, and a small eye-bound supplement only keeps the flowing image coherent at toy light speed. When you <b>freeze</b>, the suspended field is topped up to a dense volume of in-flight photons (each simulated photon stands for a bundle of real ones — a real room holds astronomically more), so walking forward through frozen light intercepts enough of them to actually paint the image; standing still or backing up still absorbs nothing and fades to black.</p>
-        <p><b>Approximation (image warp) mode</b> — the <b>≈ Approximation warp</b> button in the <b>Eye model</b> switch in the bar under the stage (also at the top of Settings) — is a clearly separate comparison version: instead of simulating individual photon paths, it renders the scene from your eye pose and mathematically warps that image through the lens/retina mapping. Frozen rules apply approximately, case by case: freeze standing still and the held image fades over shutter time to true black; walk forward and the image paints/warps progressively as you move through the suspended field (parallax and radial distortion update with your motion); walk backward and it only fades, no painting; turn your head and the held image stays world-locked with no new light; unfreeze and the normal warped render resumes. It is never blended into the honest photon Eye view, which remains the reference; the approximation is for comparison and performance.</p>
+        <p><b>Approximation (image warp) mode</b> — the <b>≈ Approximation warp</b> button in the <b>Eye model</b> switch in the bar under the stage (also at the top of Settings) — is a clearly separate comparison version: instead of simulating individual photon paths, it renders the scene from your eye pose and mathematically warps that image through the lens/retina mapping. Frozen rules apply approximately, case by case: freeze standing still and the held image fades over shutter time to true black; walk forward and the image paints/warps progressively as you move through the suspended field (parallax and radial distortion update with your motion); walk backward and it only fades, no painting; turn your head and the held image stays world-locked with no new light; unfreeze and the normal warped render resumes. <b>Moving a device while time is frozen does not update either Eye view</b> — the suspended photons (and the warp's frozen snapshot of the scene) only know where things were when time stopped; God view shows the device at its new spot, but your eye learns about the move only after time resumes and new light arrives. It is never blended into the honest photon Eye view, which remains the reference; the approximation is for comparison and performance.</p>
         <p>Lost? <b>God view</b> shows the whole 3D room and every photon — drag devices there, and <b>Reveal</b> lights up the entire suspended field.</p>
         <p class="rules"><b>Android AR mode:</b> on a phone with <b>Chrome for Android</b>, <b>ARCore</b> support, and this page served over <b>HTTPS</b>, the <b>Enter AR</b> button below the stage starts a WebXR session: your camera shows your real room, and the lamp, laser, mirrors, projector, and screen are anchored in it at real-world scale. Your phone's tracked position <i>is</i> your eye. Photons emit into your physical space; <b>freeze time</b> and they hang in the air in your room — walk <b>forwards</b> through them and absorbed photons paint your view, walk <b>backwards</b> and it fades to black, exactly like the virtual lab. A dark veil over the camera feed keeps those eye rules honest (you only see light you absorb); <b>Reveal</b> lifts the veil and shows every suspended photon in your room.</p>
         <p><b>AR controls:</b> the lab places itself in front of you when AR starts. Pick <b>Lab, Lamp, Laser, Projector, or a Mirror</b> in the bottom bar, aim the reticle at a floor, desk, or table (surface detection via hit-test where your phone supports it), and <b>tap</b> to place it there — put the Lab on the floor, devices wherever they fit. <b>Freeze</b> and <b>Reveal</b> are on the bottom bar; <b>Controls</b> opens shutter time, slow-time, source reconstruction, emission rates, mirror angle, and quality. Photon density is capped and auto-scaled for phone performance. Clear some floor space first, watch where you walk — the veil can go fully black walking backwards — and tap <b>Exit</b> to leave. iPhone Safari and desktop browsers don't offer WebXR AR, so the button stays disabled there with a note; everything else on this page still works.</p>
@@ -581,7 +581,7 @@
           <button data-model="photon" aria-pressed="true">◉ Honest photons</button>
           <button data-model="approx" aria-pressed="false">≈ Approximation (image warp)</button>
         </div>
-        <div class="hint"><b>Honest photons</b> is the reference: diffuse surface photons travel to your eye, enter the pupil, and the image emerges only from absorbed photons. <b>Approximation (image warp)</b> is a separate comparison/performance mode: it renders the scene from your eye pose and mathematically warps that image through the lens mapping — no individual photon paths, and it is <b>never</b> blended into reconstruction. Frozen rules still apply approximately: still/backward fades over shutter time to true black, forward movement paints/warps by motion through the field. This switch is also in the bar under the stage, so you never have to dig for it.</div>
+        <div class="hint"><b>Honest photons</b> is the reference: diffuse surface photons travel to your eye, enter the pupil, and the image emerges only from absorbed photons. <b>Approximation (image warp)</b> is a separate comparison/performance mode: it renders the scene from your eye pose and mathematically warps that image through the lens mapping — no individual photon paths, and it is <b>never</b> blended into reconstruction. Frozen rules still apply approximately: still/backward fades over shutter time to true black, forward movement paints/warps by motion through the field, and moving a device while frozen doesn't update the eye (either model) until time resumes — the warp renders the scene as it was when time stopped. This switch is also in the bar under the stage, so you never have to dig for it.</div>
       </div>
       <div class="seg" role="group" aria-label="Mode">
         <button id="modeLab" aria-pressed="true">Lab</button>
@@ -860,6 +860,104 @@ var autoScale = 1;   /* auto-quality safeguard: 1 unless frame rate collapses */
 function refreshEmitScale(){ emitScale = arEmitScale * autoScale; }
 var wallFlash = 0;
 function effTimeScale(){ return state.frozen ? 0 : state.timeScale; }
+
+/* ================= frozen-scene snapshot: causality for perception =================
+   The suspended photons carry information from where things were when time
+   stopped. If you drag a mirror (or lamp, laser, projector, screen state)
+   while time is frozen, your eye cannot learn about the move until time
+   resumes and new photons arrive — the moved device must NOT appear at its
+   new location in Eye view, in either eye model. God view is omniscient and
+   shows the device where you put it; dragging/interaction also stay live.
+
+   So at the moment time stops we snapshot the whole device/source scene,
+   and every perception path swaps that snapshot in while frozen:
+   the approximation warp's render source, frozen-field seeding
+   (sampleSurfacePoint), absorption occlusion raycasts, and the room
+   outline. Honest photons already in flight keep their stored origins;
+   this closes the remaining leaks where perception re-read live device
+   transforms. On unfreeze the snapshot is dropped and perception reads
+   the live scene again, updating as new light arrives (the warp blends
+   in at its usual rate; honest photons travel at c). */
+var frozenSnap = null;      /* device/source scene as it was when time stopped */
+var perceptionLive = null;  /* live scene stashed while the snapshot is swapped in */
+function cloneSceneObj(o){ var c = {}; for (var k in o) c[k] = o[k]; return c; }
+function captureFrozenScene(){
+  var patternCanvas = null;
+  if (typeof sampleCanvas !== "undefined" && sampleCanvas){
+    patternCanvas = document.createElement("canvas");
+    patternCanvas.width = sampleCanvas.width;
+    patternCanvas.height = sampleCanvas.height;
+    patternCanvas.getContext("2d").drawImage(sampleCanvas, 0, 0);
+  }
+  return {
+    lamp: cloneSceneObj(lamp), laser: cloneSceneObj(laser),
+    projector: cloneSceneObj(projector),
+    mirrors: mirrors.map(cloneSceneObj), SCREEN: cloneSceneObj(SCREEN),
+    mode: state.mode, lampOn: state.lampOn, laserOn: state.laserOn,
+    backlight: state.backlight, laserWL: state.laserWL,
+    lampRate: state.lampRate, laserRate: state.laserRate,
+    projRate: state.projRate, backlightRate: state.backlightRate,
+    wallFlash: wallFlash,
+    sampleData: (typeof sampleData !== "undefined" && sampleData)
+      ? sampleData.slice() : null,
+    patternCanvas: patternCanvas
+  };
+}
+/* Swap the frozen snapshot in for a perception read. Returns true if the
+   swap happened (caller must perceptionSceneOff() when done). No-op while
+   time flows — perception then reads the live scene, as it should. */
+function perceptionSceneOn(){
+  if (perceptionLive || effTimeScale() !== 0) return false;
+  if (!frozenSnap) frozenSnap = captureFrozenScene(); /* last-resort lock-in */
+  perceptionLive = {
+    lamp: lamp, laser: laser, projector: projector, mirrors: mirrors,
+    SCREEN: SCREEN, mode: state.mode, lampOn: state.lampOn,
+    laserOn: state.laserOn, backlight: state.backlight,
+    laserWL: state.laserWL, lampRate: state.lampRate,
+    laserRate: state.laserRate, projRate: state.projRate,
+    backlightRate: state.backlightRate, wallFlash: wallFlash,
+    sampleData: (typeof sampleData !== "undefined") ? sampleData : null
+  };
+  lamp = frozenSnap.lamp; laser = frozenSnap.laser;
+  projector = frozenSnap.projector; mirrors = frozenSnap.mirrors;
+  SCREEN = frozenSnap.SCREEN;
+  state.mode = frozenSnap.mode; state.lampOn = frozenSnap.lampOn;
+  state.laserOn = frozenSnap.laserOn; state.backlight = frozenSnap.backlight;
+  state.laserWL = frozenSnap.laserWL; state.lampRate = frozenSnap.lampRate;
+  state.laserRate = frozenSnap.laserRate; state.projRate = frozenSnap.projRate;
+  state.backlightRate = frozenSnap.backlightRate;
+  wallFlash = frozenSnap.wallFlash;
+  if (frozenSnap.sampleData) sampleData = frozenSnap.sampleData;
+  return true;
+}
+function perceptionSceneOff(){
+  if (!perceptionLive) return;
+  var live = perceptionLive; perceptionLive = null;
+  lamp = live.lamp; laser = live.laser; projector = live.projector;
+  mirrors = live.mirrors; SCREEN = live.SCREEN;
+  state.mode = live.mode; state.lampOn = live.lampOn;
+  state.laserOn = live.laserOn; state.backlight = live.backlight;
+  state.laserWL = live.laserWL; state.lampRate = live.lampRate;
+  state.laserRate = live.laserRate; state.projRate = live.projRate;
+  state.backlightRate = live.backlightRate;
+  wallFlash = live.wallFlash;
+  sampleData = live.sampleData;
+}
+function withPerceptionScene(fn){
+  var on = perceptionSceneOn();
+  try { return fn(); } finally { if (on) perceptionSceneOff(); }
+}
+/* Called by every time-state setter with the effective time scale from
+   BEFORE the change: stopping time captures the snapshot synchronously
+   (before any device can be moved), resuming drops it. Re-freezing while
+   already frozen (or unfreezing the flag while time scale is still 0)
+   keeps the original snapshot — that is the scene the suspended light
+   actually came from. */
+function syncFrozenSnapshot(prevEff){
+  var eff = effTimeScale();
+  if (prevEff > 0 && eff === 0) frozenSnap = captureFrozenScene();
+  else if (eff > 0) frozenSnap = null;
+}
 
 var $ = function(id){ return document.getElementById(id); };
 var stageWrap = $("stageWrap"), eyeCanvas = $("eyeCanvas"), ectx = eyeCanvas.getContext("2d");
@@ -1602,6 +1700,11 @@ function seedFrozenField(force){
   return topup;
 }
 function processSeedChunk(){
+  /* seeded suspended photons must come from the scene as it was when time
+     stopped — if a device was moved while frozen (or mid-seed), the field
+     still samples the frozen snapshot, never the new location */
+  if (!perceptionLive && effTimeScale() === 0)
+    return withPerceptionScene(processSeedChunk);
   var n = Math.min(pendingSeed,
     clamp(Math.ceil(pendingSeed/30), 14000, 120000));
   var seeded = 0;
@@ -2136,10 +2239,23 @@ function updateApprox(dt){
   if (flux <= 0.01 || !THREE_OK || !renderer) return; /* decay only: black */
   /* 4. render the scene from the CURRENT eye pose (parallax updates as
         you move through the frozen field), minus photons/labels/helpers.
-        syncDevices first, THEN hide: syncDevices sets photon visibility
-        for God view and would otherwise un-hide the whole photon field
-        into the warp source. */
-  syncDevices();
+        While time is frozen the render source is the FROZEN SNAPSHOT
+        scene — devices as they were when time stopped — so dragging a
+        mirror/lamp/laser/projector while frozen cannot paint its new
+        location into the warped Eye view; the eye only learns about the
+        move after unfreeze, as the live scene blends back in. (God view
+        and dragging stay live/omniscient.) syncDevices first, THEN hide:
+        syncDevices sets photon visibility for God view and would
+        otherwise un-hide the whole photon field into the warp source. */
+  var snapOn = perceptionSceneOn();
+  syncDevices(); /* meshes/lights at perception positions (snapshot if frozen) */
+  var liveTexImage = null;
+  if (snapOn && screenTex && frozenSnap.patternCanvas &&
+      screenTex.image !== frozenSnap.patternCanvas){
+    liveTexImage = screenTex.image;
+    screenTex.image = frozenSnap.patternCanvas;
+    screenTex.needsUpdate = true;
+  }
   if (!warpHideList){
     warpHideList = [];
     scene.traverse(function(o){ if (o.isSprite) warpHideList.push(o); });
@@ -2162,6 +2278,14 @@ function updateApprox(dt){
   camera.updateProjectionMatrix();
   renderer.render(scene, camera);
   for (var hi=0;hi<hidden.length;hi++) hidden[hi].visible = true;
+  if (liveTexImage){
+    screenTex.image = liveTexImage;
+    screenTex.needsUpdate = true;
+  }
+  if (snapOn){
+    perceptionSceneOff();
+    syncDevices(); /* God view / interaction back to live device positions */
+  }
   if (warpSrc.width !== w || warpSrc.height !== h){ warpSrc.width = w; warpSrc.height = h; }
   var wctx = warpSrc.getContext("2d", { willReadFrequently: true });
   wctx.drawImage(renderer.domElement, 0, 0, w, h);
@@ -2170,7 +2294,9 @@ function updateApprox(dt){
   var focalPx = eyeFocal(w, h);
   /* progressive reveal: input blends in at a flux-scaled rate, never
      instantly — frozen forward painting builds over ~a shutter time */
-  var rate = eff > 0 ? 3/Math.max(0.05, state.shutter)
+  /* slowed time also slows how fast the warp can learn about a change:
+     at 0.05x the live scene only seeps in at 5% of the flowing rate */
+  var rate = eff > 0 ? flux * 3/Math.max(0.05, state.shutter)
                      : flux * 2.2/Math.max(0.35, state.shutter);
   var add = clamp(1 - Math.exp(-rate*dt), 0, 1);
   /* velocity aberration + frozen-field radial distortion: rushing
@@ -2261,6 +2387,10 @@ function fadeRetina(dt){
    still/backward is true black once the retinal buffer decays. */
 var boxDrawn = false;
 function drawRoomBox(){
+  /* the outline is an orientation aid, not absorbed light — but it still
+     must not leak a frozen-time device move, so it draws the snapshot */
+  if (!perceptionLive && effTimeScale() === 0)
+    return withPerceptionScene(drawRoomBox);
   var show = state.view==="eye" && effTimeScale()<=0.01 && state.roomBox && !ar.active;
   if (!show){
     if (boxDrawn){ bctx.clearRect(0,0,boxCanvas.width,boxCanvas.height); boxDrawn = false; }
@@ -2498,6 +2628,11 @@ function absorb(i, forward, rightC, upC, dist){
   }
 }
 function checkAbsorption(){
+  /* occlusion raycasts inside absorb() test against the frozen snapshot
+     while time is stopped: a mirror moved while frozen can neither block
+     nor unblock suspended photons until time resumes */
+  if (!perceptionLive && effTimeScale() === 0)
+    return withPerceptionScene(checkAbsorption);
   /* The frozen rules: standing still absorbs nothing new (image holds);
      walking backwards absorbs nothing (back of your head intercepts, iris doesn't).
      They apply whenever time is fully stopped, by freeze or by time scale 0. */
@@ -3516,14 +3651,18 @@ function syncFreezeButtons(){
   updateHUD();
 }
 function setFrozen(v){
+  var prevEff = effTimeScale();
   state.frozen = v;
   if (!v) state.reveal = false;
+  syncFrozenSnapshot(prevEff); /* capture on stop, drop on resume */
   syncFreezeButtons();
   syncArBar();
 }
 function setReveal(v){
+  var prevEff = effTimeScale();
   state.reveal = v;
   if (v){ state.frozen = true; if (!ar.active) setView("god"); }
+  syncFrozenSnapshot(prevEff);
   syncFreezeButtons();
   syncArBar();
 }
@@ -3614,7 +3753,9 @@ function timeScaleLabel(ts){
   return ts.toFixed(2) + "×";
 }
 function setTimeScale(ts){
+  var prevEff = effTimeScale();
   state.timeScale = clamp(ts, 0, 8);
+  syncFrozenSnapshot(prevEff); /* time scale 0 is a freeze too */
   $("timeScaleSlider").value = sliderFromTimeScale(state.timeScale);
   $("timeScaleVal").textContent = timeScaleLabel(state.timeScale);
   Array.prototype.forEach.call($("timePresets").children, function(b){
@@ -3857,6 +3998,9 @@ function setMode(mode){
     else { player.x = -3.5; player.z = 2.8; player.yaw = -0.55; }
   }
   prewarm(ar.active ? 0.8 : 1.0);
+  /* a mode switch is a scene reset (field cleared, player teleported),
+     not a device move: if time is stopped, the new scene is the frozen one */
+  if (effTimeScale() === 0) frozenSnap = captureFrozenScene();
   syncArBar();
   updateHUD();
 }
@@ -3936,7 +4080,7 @@ function updateCaption(){
     html = state.reveal
       ? "<b>Reveal:</b> every suspended photon, arrows showing where each was heading. Walk through the field — your eye still eats what it intercepts. <b>V</b> for Eye view."
       : effTimeScale()===0
-        ? "<b>God view, time frozen.</b> The light hangs in the air. Flip to <b>Eye view (V)</b> and walk forwards through it. Drag devices/mirrors to rearrange the suspended field."
+        ? "<b>God view, time frozen.</b> The light hangs in the air. Flip to <b>Eye view (V)</b> and walk forwards through it. You can drag devices/mirrors here, but your eye won't see the move until time resumes — the suspended light only knows where things were when time stopped."
         : "<b>God view:</b> the whole lab and every photon, for orientation. <b>Click-drag (or touch-drag) the lamp, laser, projector, or mirrors</b> to move them; drag empty space to look. <b>V</b> for Eye view.";
   } else if (state.fullRoom && effTimeScale()>0){
     html = "<b>Full Photon Room:</b> every surface emits photons and your Eye view is built only from the ones you absorb — a lower-quality, lens-warped God view from this exact spot, grain and all, no fake render underneath. Flip <b>V</b> to compare." +
@@ -4041,6 +4185,11 @@ function frame(now, xrFrame){
     /* the moment time freezes, top the suspended field up to full density
        (charged by prior flowing time) so a forward walk has light to eat */
     var eff = effTimeScale();
+    /* backstop: setters capture the frozen snapshot synchronously; if any
+       path stopped time without one, lock the scene in before seeding */
+    if (prevEff > 0 && eff === 0 && !frozenSnap)
+      frozenSnap = captureFrozenScene();
+    if (eff > 0) frozenSnap = null;
     if (prevEff > 0 && eff === 0) seedFrozenField(false);
     if (eff === 0 && pendingSeed > 0) processSeedChunk();
     if (eff > 0){
@@ -4159,6 +4308,9 @@ function applyArLayout(){
   scene.background = null; /* camera passthrough shows through */
   renderer.setClearAlpha(0);
   clearPhotons();
+  /* entering AR re-anchors the whole lab (a setup reset, not a frozen-time
+     move): if time is stopped, the AR arrangement is the frozen scene */
+  if (effTimeScale() === 0) frozenSnap = captureFrozenScene();
   syncLaserSliders(); syncMirrorUI();
 }
 function restoreArLayout(){
@@ -4183,6 +4335,7 @@ function restoreArLayout(){
     worldGroup.position.set(0,0,0); worldGroup.rotation.y = 0;
     worldGroup.updateMatrixWorld(true);
   }
+  if (effTimeScale() === 0) frozenSnap = captureFrozenScene();
   syncLaserSliders(); syncMirrorUI();
 }
 
@@ -4714,6 +4867,16 @@ window.ChronosOptics = { state: state, player: player, photons: P,
   seedInfo: function(){ return { seeded: lastSeedCount, pending: pendingSeed,
                                  charge: fieldCharge,
                                  target: frozenFieldTarget() }; },
+  /* the frozen-scene snapshot perception reads while time is stopped
+     (null while flowing): device transforms as they were at freeze */
+  frozenScene: function(){
+    if (!frozenSnap) return null;
+    function dev(o){ return { x: o.x, z: o.z, yaw: o.yaw, baseY: o.baseY }; }
+    return { mode: frozenSnap.mode, lamp: dev(frozenSnap.lamp),
+             laser: dev(frozenSnap.laser), projector: dev(frozenSnap.projector),
+             mirrors: frozenSnap.mirrors.map(dev),
+             screen: cloneSceneObj(frozenSnap.SCREEN) };
+  },
   fadeEye: fadeEye, clearRetina: clearRetina,
   ar: ar, arToSim: arToSim, simToAr: simToAr, startAr: startAr,
   placeAtCurrent: placeAtCurrent };
