@@ -106,7 +106,7 @@
   body.frozen .stage-wrap{ border-color:#2c5a78; box-shadow:0 0 0 1px rgba(87,230,255,.25), 0 18px 50px rgba(0,0,0,.5); }
   body.reveal .stage-wrap{ border-color:#7a2c63; box-shadow:0 0 0 1px rgba(255,95,210,.35), 0 18px 50px rgba(0,0,0,.5); }
   #retinaCanvas{ position:absolute; inset:0; width:100%; height:100%; display:block;
-    background:radial-gradient(ellipse at center, #05070d 0%, #000 78%); }
+    background:#000; }
   #eyeCanvas{ position:absolute; inset:0; width:100%; height:100%; display:block;
     background:transparent; }
   #boxCanvas{ position:absolute; inset:0; width:100%; height:100%; display:block;
@@ -277,7 +277,7 @@
   #lastPhoton b{ color:#fff; }
   #lastPhoton .away{ color:var(--magenta); font-weight:700; }
 
-  #perceived{ display:block; width:100%; aspect-ratio:4/3; border-radius:10px; border:1px solid var(--line); background:#05080f; }
+  #perceived{ display:block; width:100%; aspect-ratio:4/3; border-radius:10px; border:1px solid var(--line); background:#000; }
 
   .seg{ display:flex; border:1px solid var(--line); border-radius:11px; overflow:hidden; margin-bottom:14px; }
   .seg button{ flex:1; background:transparent; color:var(--dim); border:0; padding:10px 6px; font-size:.9rem; font-weight:600; }
@@ -339,7 +339,7 @@
 
   /* DOM overlay root: composited over the AR camera feed by WebXR.
      The veil darkens passthrough so the eye-view rules still hold in your
-     real room; absorbed-photon splats (the moved eyeCanvas) paint over it. */
+     real room; the absorbed-photon retinal buffer paints over it. */
   #arOverlay{
     position:fixed; inset:0; z-index:60; overflow:hidden;
     font-family:var(--sans); color:var(--ink);
@@ -458,16 +458,17 @@
 
       <div class="explain" id="explain">
         <h1>Seeing, but <span class="ice">time is stopped</span></h1>
-        <p><b>Seeing is just photons hitting your eye.</b> This is a real 3D lab, and the main screen — <b>Eye view</b> — works like an eye, not photographic paper and not a camera. A <b>lens</b> maps each incoming direction through your pupil onto a <b>spherical retina</b> (inverted there; your brain flips it back, which is what you see), with a real field-of-view edge and vignetting. The coherent image is computed mathematically — the scene is rasterised through that lens mapping into a retinal buffer — while individual photons are still simulated for beams and frozen interception. Normally you only catch photons already travelling <b>toward</b> you; light flying away is gone forever.</p>
+        <p><b>Seeing is just photons hitting your eye.</b> This is a real 3D lab, and the main screen — <b>Eye view</b> — works like an eye, not photographic paper and not a camera. A <b>lens</b> maps each incoming direction through your pupil onto a <b>spherical retina</b> (inverted there; your brain flips it back, which is what you see), with a real field-of-view edge and vignetting. The image is built <b>only</b> from simulated photons your eye actually absorbs, deposited through that lens mapping onto the retina — there is no rendered picture underneath it. If no photons arrive, there is no image: just black. Normally you only catch photons already travelling <b>toward</b> you; light flying away is gone forever.</p>
         <p><b>Freeze time</b> and every photon hangs suspended in the air — but <b>you keep walking</b>. Walk into a frozen photon through the front of your eye and you absorb it, even if it was originally flying <b>away from you</b>. That should be impossible. That's the whole toy.</p>
         <p class="rules"><b>The frozen rules:</b> stand still and no new light can reach you — the image on your retina <b>fades to black over your shutter time</b>. Walk <b>backwards</b> and it fades to black the same way: you're backing into photons with the back of your head, none enter your iris. Walk <b>forwards</b> through suspended light and your view paints itself as you eat photons. In flowing light the image is continuously refreshed and <b>stable</b> — it does not keep accumulating brighter like long-exposure paper, unless you crank the shutter very long.</p>
-        <p><b>Shutter time</b> is your retina's persistence: the decay time constant of the retinal buffer. Very <b>short</b>: the image responds and fades almost instantly, so a laser reads as a single moving pointer dot. Very <b>long</b>: trails linger, sweeping or walking through a beam draws a persistent glowing line, and a frozen image holds. When no new photons arrive, brightness decays as e<sup>−t/shutter</sup> — after one shutter time it's at 37%, after three it's essentially black. While frozen, a faint <b>room outline</b> stays visible as a separate wireframe layer so you don't get lost — it isn't light your eye absorbed, just an orientation reference.</p>
+        <p><b>Shutter time</b> is your retina's persistence: the decay time constant of the retinal buffer. Very <b>short</b>: the image responds and fades almost instantly, so a laser reads as a single moving pointer dot. Very <b>long</b>: trails linger, sweeping or walking through a beam draws a persistent glowing line, and a frozen image holds. When no new photons arrive, brightness decays as e<sup>−t/shutter</sup> — after one shutter time it's at 37%, after three it's essentially black, and it always finishes at <b>true black</b> — no residual glow. An optional <b>room outline</b> wireframe (off by default, toggle <kbd>B</kbd>) can stay visible while frozen so you don't get lost — it isn't light your eye absorbed, just an orientation reference, which is why it defaults off.</p>
         <p><b>Walls are diffuse, mirrors are mirrors.</b> Walls, floor, benches and the screen scatter light in all directions (Lambertian): their brightness depends on the angle and distance of the light hitting them, not on your viewing angle, and they never show a sharp reflected image. Only the three mirror panels reflect specularly — angle in equals angle out — so only they show you a virtual image behind the glass.</p>
         <p><b>Dragging devices:</b> aim your crosshair at the <b>lamp, laser, projector, or a mirror</b> — a prompt appears — then <b>hold <kbd>E</kbd></b> (or hold the mouse button) and walk/look: the device is carried in front of you. Release to drop it. In <b>God view</b>, just click-drag (or touch-drag) any device across the floor; drag the laser's ring to aim it. On touch, aim at a device and hold the <b>“Hold to drag”</b> button while you walk with the joystick. Aim at a mirror and <b>hold <kbd>R</kbd></b> to rotate it (Shift+R turns it back).</p>
         <p><b>Slow time, not just stopped time:</b> the <b>time-scale</b> slider runs from 1× down through 0.01× to a full 0 freeze, separate from the speed-of-light slider. At 0.01× photons crawl and you can stroll alongside a wavefront, catching light that was running away from you. The projector screen is also <b>backlit</b> — every region of the image glows and throws its own photons into the room, on top of the projector beam and its reflections. Per-source <b>emission sliders</b> control how hard the lamp, laser, projector, and backlight each pour out photons, plus photon size and brightness.</p>
         <p><b>Mirrors:</b> three reflective panels bounce photons specularly — angle one into the laser beam and the beam bends. Frozen, the reflected path hangs in the air for you to walk through.</p>
         <p><b>Raw vs reconstructed seeing:</b> your eyes do a lot to show you the <i>source</i> of the light you see — your brain assumes every photon travelled in a straight line and projects it backward to where it must have come from. The <b>reconstruction blend</b> slider does the same: raw mode paints photons where they hit you; reconstructed mode paints them back on their source or surface. Walk frozen through outgoing projector light reconstructed and it collapses onto the projector itself. Mirror photons reconstruct into the <b>virtual image behind the mirror</b> — your brain is fooled exactly the way real mirrors fool it.</p>
-        <p class="rules"><b>Full Photon Room mode</b> is the flagship: every surface — walls, floor, ceiling, benches, screen, devices — emits photons, so your entire Eye-view image is formed from absorbed light, exactly like real seeing. With <b>reconstruction at 100%</b>, Eye view looks like a lower-quality, lens-warped version of God view from the same spot — same room, same objects — because the coherent image is now computed mathematically: the diffuse scene is rasterised through the lens/retina mapping into the retinal buffer (reverse-raycasting from the eye, Lambertian shading, specular only on mirrors), and the simulated surface photons add the grain on top. Freeze time and the raster refresh stops — the buffer fades over your shutter time, and only photons you physically walk into can repaint it. It is still <b>resource-heavy</b> and may lag; density and photon-cap controls trade smoothness for completeness.</p>
+        <p class="rules"><b>Normal vision works like a real eyeball first:</b> every surface — walls, floor, ceiling, benches, screen, devices — scatters light diffusely, photons travel to your eye and enter through the pupil, and the lens maps each one by direction onto your spherical retina. Standing still in flowing light, the image is coherent and stable, formed <b>only</b> from absorbed photons. <b>Full Photon Room mode</b> turns that same stream denser and fills the room's volume with ambient photons too, so the suspended field itself is thick enough to walk through and read. With <b>reconstruction at 100%</b>, Eye view looks like a lower-quality, lens-warped version of God view from the same spot — same room, same objects — built <b>only</b> from absorbed photons: each surface photon is reverse-traced to where it left (diffuse Lambertian scattering, specular only on mirrors), travels to your eye, and is deposited on your retina at its source's bearing. No fake render fills in behind it; the picture is photon density, grain and all. Freeze time and no new photons arrive — the image fades over your shutter time to true black, and only photons you physically walk into can repaint it. It is still <b>resource-heavy</b> and may lag; density and photon-cap controls trade smoothness for completeness.</p>
+        <p><b>Approximation (image warp) mode</b> (Settings → Eye model) is a clearly separate comparison version: instead of simulating individual photon paths, it renders the scene from your eye pose and mathematically warps that image through the lens/retina mapping. Frozen rules apply approximately — still or backward fades over shutter time to true black, walking forward paints/warps by your motion through the field. It is never blended into the honest photon Eye view, which remains the reference; the approximation is for comparison and performance.</p>
         <p>Lost? <b>God view</b> shows the whole 3D room and every photon — drag devices there, and <b>Reveal</b> lights up the entire suspended field.</p>
         <p class="rules"><b>Android AR mode:</b> on a phone with <b>Chrome for Android</b>, <b>ARCore</b> support, and this page served over <b>HTTPS</b>, the <b>Enter AR</b> button below the stage starts a WebXR session: your camera shows your real room, and the lamp, laser, mirrors, projector, and screen are anchored in it at real-world scale. Your phone's tracked position <i>is</i> your eye. Photons emit into your physical space; <b>freeze time</b> and they hang in the air in your room — walk <b>forwards</b> through them and absorbed photons paint your view, walk <b>backwards</b> and it fades to black, exactly like the virtual lab. A dark veil over the camera feed keeps those eye rules honest (you only see light you absorb); <b>Reveal</b> lifts the veil and shows every suspended photon in your room.</p>
         <p><b>AR controls:</b> the lab places itself in front of you when AR starts. Pick <b>Lab, Lamp, Laser, Projector, or a Mirror</b> in the bottom bar, aim the reticle at a floor, desk, or table (surface detection via hit-test where your phone supports it), and <b>tap</b> to place it there — put the Lab on the floor, devices wherever they fit. <b>Freeze</b> and <b>Reveal</b> are on the bottom bar; <b>Controls</b> opens shutter time, slow-time, source reconstruction, emission rates, mirror angle, and quality. Photon density is capped and auto-scaled for phone performance. Clear some floor space first, watch where you walk — the veil can go fully black walking backwards — and tap <b>Exit</b> to leave. iPhone Safari and desktop browsers don't offer WebXR AR, so the button stays disabled there with a note; everything else on this page still works.</p>
@@ -554,9 +555,18 @@
       <div class="ctl">
         <label for="roomDensitySlider">Photon-room density <span class="val" id="roomDensityVal">1.0×</span></label>
         <input type="range" id="roomDensitySlider" min="0.25" max="3" step="0.05" value="1">
-        <label for="capSlider">Photon cap (quality) <span class="val" id="capVal">14,000</span></label>
-        <input type="range" id="capSlider" min="4000" max="24000" step="1000" value="14000">
-        <div class="warn">⚠ <b>Full Photon Room</b> makes every wall, floor, bench, and the screen itself emit photons. The coherent Eye-view image is computed through the lens/retina raster (diffuse walls, specular mirrors only) with simulated photons as grain — fully immersive, and <b>resource-heavy</b>. It may lag, especially at high density/cap.</div>
+        <label for="capSlider">Photon cap (quality) <span class="val" id="capVal">24,000</span></label>
+        <input type="range" id="capSlider" min="4000" max="24000" step="1000" value="24000">
+        <div class="warn">⚠ <b>Full Photon Room</b> makes every wall, floor, bench, and the screen itself emit photons. Normal Eye view already runs on absorbed surface photons alone; Full Photon Room makes the stream denser and fills the volume — fully immersive, and <b>resource-heavy</b>. It may lag, especially at high density/cap.</div>
+      </div>
+
+      <div class="ctl">
+        <span class="lab">Eye model</span>
+        <div class="preset-row" id="eyeModelPresets">
+          <button data-model="photon" aria-pressed="true">Honest photons</button>
+          <button data-model="approx" aria-pressed="false">≈ Approximation (image warp)</button>
+        </div>
+        <div class="hint"><b>Honest photons</b> is the reference: diffuse surface photons travel to your eye, enter the pupil, and the image emerges only from absorbed photons. <b>Approximation (image warp)</b> is a separate comparison/performance mode: it renders the scene from your eye pose and mathematically warps that image through the lens mapping — no individual photon paths, and it is <b>never</b> blended into reconstruction. Frozen rules still apply approximately: still/backward fades over shutter time to true black, forward movement paints/warps by motion through the field.</div>
       </div>
 
       <div class="ctl">
@@ -568,7 +578,7 @@
         </div>
         <label for="reconSlider">Reconstruction blend <span class="val" id="reconVal">100% reconstructed</span></label>
         <input type="range" id="reconSlider" min="0" max="100" step="1" value="100">
-        <div class="hint">Your eyes do a lot of work to show you the <b>source</b> of light: your visual system assumes photons travelled in straight lines and projects each one backward to where it came from. <b>Raw</b> paints photons where they hit you — no lens-coherent image, just interception confetti. <b>Reconstructed</b> is the brain's render: the diffuse scene rasterised through the lens onto the retina, photons painted back on their source/surface — outgoing projector light collapses onto the projector, room surfaces snap into place, and mirror light lands in the <b>virtual image behind the mirror</b>, which is exactly how mirrors fool your brain. Try frozen + reconstructed while walking through the projector beam.</div>
+        <div class="hint">Your eyes do a lot of work to show you the <b>source</b> of light: your visual system assumes photons travelled in straight lines and projects each one backward to where it came from. <b>Raw</b> paints photons where they hit you — no coherent image, just interception confetti. <b>Reconstructed</b> is the brain's render, built only from absorbed photons traced back to their source/surface — outgoing projector light collapses onto the projector, room surfaces snap into place from photon density alone (no fake render underneath), and mirror light lands in the <b>virtual image behind the mirror</b>, which is exactly how mirrors fool your brain. Try frozen + reconstructed while walking through the projector beam.</div>
       </div>
 
       <div class="toggles">
@@ -577,13 +587,13 @@
         <button class="toggle" id="laserToggle" aria-pressed="true"><span class="dot"></span>Laser on</button>
         <button class="toggle" id="lampToggle" aria-pressed="true"><span class="dot"></span>Lamp on</button>
         <button class="toggle" id="backlightToggle" aria-pressed="true"><span class="dot"></span>Screen backlight</button>
-        <button class="toggle" id="roomBoxToggle" aria-pressed="true"><span class="dot"></span>Room outline (frozen)</button>
+        <button class="toggle" id="roomBoxToggle" aria-pressed="false"><span class="dot"></span>Room outline (frozen)</button>
       </div>
 
       <div class="ctl">
         <label for="shutterSlider">Shutter time (eye persistence) <span class="val" id="shutterVal">1.8 s</span></label>
         <input type="range" id="shutterSlider" min="0" max="100" step="1" value="52">
-        <div class="hint">Your retina's persistence (decay time constant). In flowing light the image is stable, not accumulating; when photons stop arriving — frozen, standing still or walking backwards — it fades to black over this time (37% left after one shutter time). Very short: a laser is a single moving pointer dot. Very long: trails linger and a frozen image holds.</div>
+        <div class="hint">Your retina's persistence (decay time constant). In flowing light the image is stable, not accumulating; when photons stop arriving — frozen, standing still or walking backwards — it fades to <b>true black</b> over this time (37% left after one shutter time, nothing left after a few). Very short: a laser is a single moving pointer dot. Very long: trails linger and a frozen image holds.</div>
       </div>
 
       <div class="ctl">
@@ -661,8 +671,8 @@
 
 
 <!-- WebXR DOM overlay: shown over the camera feed during an AR session.
-     The eye-view canvas is moved in here while AR runs, so absorbed-photon
-     splats paint over the darkened passthrough. -->
+     The eye-view canvas is moved in here while AR runs, so the absorbed-photon
+     image paints over the darkened passthrough. -->
 <div id="arOverlay" hidden>
   <div id="arVeil"></div>
   <div id="arStatus" role="status">Starting AR…</div>
@@ -768,20 +778,21 @@ var state = {
   mode: "lab", view: "eye", frozen: false, reveal: false,
   arrows: false, doppler: false, laserOn: true, lampOn: true,
   cMult: 1, beta: 0.35, laserWL: 480, pattern: "grid",
-  shutter: 1.8, roomBox: true,
+  shutter: 1.8, roomBox: false,
   timeScale: 1,                       /* 0 freeze .. 1 full speed, separate from c */
   lampRate: 1, laserRate: 1, projRate: 1,
   backlight: true, backlightRate: 1,
   photonSize: 1, photonBright: 1,
-  fullRoom: false, roomDensity: 1, photonCap: 14000,
-  recon: 1, /* 0 = raw absorbed splats, 1 = lens/retina reconstructed perception */
+  fullRoom: false, roomDensity: 1, photonCap: 24000,
+  recon: 1, /* 0 = raw interception deposits, 1 = source-reconstructed deposits */
+  approx: false, /* Approximation (image warp): separate, never blended into photons */
   selectedMirror: 0,
   absorbed: 0, impossible: 0
 };
 /* player.y is the eye height: fixed at EYE_H in the virtual lab, driven by
    the phone's tracked pose in AR (6DoF — crouch and your eye really drops).
    baseY lets a device stand on a real table in AR instead of the floor. */
-var player = { x: -1.6, y: EYE_H, z: 1.7, vx: 0, vy: 0, vz: 0, yaw: -1.62, pitch: 0, bob: 0 };
+var player = { x: -3.5, y: EYE_H, z: 2.8, vx: 0, vy: 0, vz: 0, yaw: -0.55, pitch: 0, bob: 0 };
 var lamp = { x: -3.8, z: -2.4, h: 1.68, baseY: 0 };
 var laser = { x: 3.0, z: -3.6, h: 1.55, yaw: 2.41, pitch: 0.0, baseY: 0 };
 var projector = { x: -7.6, z: 0, h: 1.72, baseY: 0 };
@@ -1007,8 +1018,8 @@ function spawnSurface(x,y,z,nx,ny,nz,rgb,kind,u,v){
 /* ================= surface radiance palette =================
    Emission colors are surface radiance (albedo x room lighting), calibrated
    to what God view's lit materials actually look like, with a gain factor
-   for retinal accumulation equilibrium (splats fade at the shutter rate
-   while they accumulate, so steady-state brightness sits below the splat
+   for retinal accumulation equilibrium (deposits fade at the shutter rate
+   while they accumulate, so steady-state brightness sits below the photon
    color). Same palette feeds ambient and eye-bound photons, so both agree. */
 var SURF = {
   floor: [36,54,104], floorLine: [72,108,152],
@@ -1293,7 +1304,7 @@ function addLight(nx,ny,nz, hx,hy,hz, lx,ly,lz, intensity, tr,tg,tb, fallK){
   IRR.r += f*tr; IRR.g += f*tg; IRR.b += f*tb;
 }
 function shadeDiffuseInto(out, r,g,b, nx,ny,nz, emissive, hx,hy,hz){
-  IRR.r = IRR.g = IRR.b = 0.40 + 0.14*Math.max(0,ny); /* ambient bounce */
+  IRR.r = IRR.g = IRR.b = 0.62 + 0.18*Math.max(0,ny); /* ambient bounce */
   if (state.mode==="lab" && state.lampOn)
     addLight(nx,ny,nz,hx,hy,hz, lamp.x, lamp.baseY+lamp.h, lamp.z,
              0.95*state.lampRate, 1.0, 0.83, 0.62, 10);
@@ -1320,24 +1331,6 @@ function shadeDiffuseInto(out, r,g,b, nx,ny,nz, emissive, hx,hy,hz){
 }
 function shadeDiffuse(r,g,b, nx,ny,nz, emissive, hx,hy,hz){
   return shadeDiffuseInto([0,0,0], r,g,b, nx,ny,nz, emissive, hx,hy,hz);
-}
-/* raster fast path: radiance into a scratch array, no per-pixel objects */
-var SHADE_OUT = [0,0,0];
-function shadeRay(ox,oy,oz,dx,dy,dz, depth){
-  var hit = raycastScene(ox,oy,oz,dx,dy,dz, false);
-  if (!hit){ SHADE_OUT[0]=SHADE_OUT[1]=SHADE_OUT[2]=0; return SHADE_OUT; }
-  var hx=ox+dx*hit.t, hy=oy+dy*hit.t, hz=oz+dz*hit.t;
-  if (hit.mirror >= 0 && depth < 1){
-    var nx=hit.nx, nz=hit.nz, dn=dx*nx+dz*nz;
-    var rx=dx-2*dn*nx, rz=dz-2*dn*nz;
-    shadeRay(hx+rx*0.03, hy+dy*0.03, hz+rz*0.03, rx,dy,rz, depth+1);
-    SHADE_OUT[0]=Math.min(255,SHADE_OUT[0]*0.9+8);
-    SHADE_OUT[1]=Math.min(255,SHADE_OUT[1]*0.92+10);
-    SHADE_OUT[2]=Math.min(255,SHADE_OUT[2]*0.95+14);
-    return SHADE_OUT;
-  }
-  return shadeDiffuseInto(SHADE_OUT, hit.r,hit.g,hit.b,
-                          hit.nx,hit.ny,hit.nz, hit.emissive, hx,hy,hz);
 }
 /* Trace one eye ray to radiance: nearest diffuse surface shaded Lambertian,
    or one specular bounce off mirror glass into the reflected scene (the
@@ -1484,15 +1477,27 @@ function laserDir(){
 function emit(dt){
   if (state.frozen) return;
   var i, n;
-  /* Full Photon Room first, so the eye-bound stream is never starved by the
-     photon cap: ~9,800 reverse-raycast photons/sec bound for the pupil
-     (the retinal image) plus a thinner ambient stream filling the volume
-     (frozen walks / Reveal). Density slider scales both. */
+  /* THE EYE MODEL, always on — normal flowing vision first. Every surface
+     scatters light diffusely; of the photons leaving a surface point, we
+     simulate the subset that can reach the pupil (reverse-raycast
+     emission: cast a retinal direction out through the lens, the nearest
+     diffuse surface — specular only on mirror glass — is where a photon
+     bound for this eye must have left from). Those photons still travel
+     at c, enter through the front of the eye, and deposit on the retina
+     by direction; the perceived image is nothing but their accumulated
+     density. There is no rendered picture underneath, in any mode.
+     Freeze time and the same photons hang suspended: walking into them
+     paints/distorts the image by interception, walking backward absorbs
+     nothing and the retina decays to black. Full Photon Room turns the
+     stream denser and adds an ambient volume field on top. */
+  var aimRate = state.fullRoom
+    ? (ar.active ? 7000 : 18000)*state.roomDensity
+    : (ar.active ? 4500 : 20000);
+  emitAcc.aim += dt*aimRate*emitScale;
+  n = Math.floor(emitAcc.aim); emitAcc.aim -= n;
+  for (i=0;i<n;i++) emitEyePhoton();
   if (state.fullRoom){
-    emitAcc.aim += dt*9800*state.roomDensity*emitScale;
-    n = Math.floor(emitAcc.aim); emitAcc.aim -= n;
-    for (i=0;i<n;i++) emitEyePhoton();
-    emitAcc.room += dt*1000*state.roomDensity*emitScale;
+    emitAcc.room += dt*1400*state.roomDensity*emitScale;
     n = Math.floor(emitAcc.room); emitAcc.room -= n;
     for (i=0;i<n;i++) emitRoomPhoton();
   }
@@ -1652,10 +1657,10 @@ function stepPhotons(dt){
    and illumination falls off toward the edge (vignetting). The vertical
    field matches God view's FOV so the two views stay comparable at the
    centre, where theta and tan(theta) nearly agree. In AR the phone camera
-   is the lens, so splats keep its pinhole framing to stay registered with
+   is the lens, so deposits keep its pinhole framing to stay registered with
    the real room. */
 function godFovY(aspect){ return aspect < 0.9 ? 86 : 72; }
-function eyeFocal(w, h){ /* pinhole focal: frustum sampling + splat sizing */
+function eyeFocal(w, h){ /* pinhole focal: frustum sampling + deposit sizing */
   if (ar.active) return Math.min(w, h)*0.95;
   return (h/2) / Math.tan(godFovY(w/h)*Math.PI/360);
 }
@@ -1681,50 +1686,54 @@ function retinaVignette(theta){
   var edge = theta > 1.0 ? clamp((RETINA_EDGE-theta)/0.12, 0, 1) : 1;
   return c*c*edge;
 }
-var spriteCache = {};
-function splatSprite(rgb){
-  var key = (rgb[0]>>4)+","+(rgb[1]>>4)+","+(rgb[2]>>4);
-  var s = spriteCache[key];
-  if (s) return s;
-  if (Object.keys(spriteCache).length > 220) spriteCache = {};
-  s = document.createElement("canvas"); s.width = s.height = 64;
-  var c = s.getContext("2d");
-  var grad = c.createRadialGradient(32,32,0,32,32,32);
-  grad.addColorStop(0, rgbStr(rgb, 1));
-  grad.addColorStop(0.55, rgbStr(rgb, 0.88));
-  grad.addColorStop(0.85, rgbStr(rgb, 0.45));
-  grad.addColorStop(1, rgbStr(rgb, 0));
-  c.fillStyle = grad; c.fillRect(0,0,64,64);
-  spriteCache[key] = s;
-  return s;
-}
-var splatsThisFrame = 0;
-/* bf/br/bu: unit direction in eye space (forward/right/up). radiusPx and
-   alpha are decided by the caller (raw vs reconstructed, source distance).
-   Source-over compositing: overlapping splats from one surface converge to
-   that surface's color instead of additively blowing out to white. */
-function eyeSplat(rgb, bf, br, bu, radiusPx, alpha){
-  if (alpha <= 0.003) return;
-  if (splatsThisFrame > (ar.active ? 520 : 1100)) return;
-  var w = eyeCanvas.width, h = eyeCanvas.height;
-  var proj = lensProject(bf, br, bu, w, h); /* through the lens, onto the retina */
+/* Deposit one absorbed photon into the retinal buffer. bf/br/bu is the
+   unit bearing the photon is perceived at (raw interception bearing, or
+   the reconstructed source bearing — the caller blends). The lens maps
+   that bearing to a retinal cell; the photon's energy spreads over a
+   small Gaussian kernel of neighbouring cells (optical blur / receptor
+   pooling) and each cell moves partway toward the photon's color:
+   cell += (photonColor - cell) * weight. Overlapping photons from one
+   surface therefore converge to that surface's color instead of blowing
+   out, and the coherent image is nothing but accumulated absorbed-photon
+   density — no scene render underneath, ever. */
+function depositPhoton(rgb, bf, br, bu, radiusCells, weight){
+  if (weight <= 0.003) return;
+  ensureRetinaBuffer();
+  var proj = lensProject(bf, br, bu, RB.w, RB.h); /* through the lens, onto the retina */
   if (!proj) return;
-  var sx = proj[0], sy = proj[1];
-  if (!ar.active) alpha *= 0.25 + 0.75*retinaVignette(proj[2]);
-  if (sx < -radiusPx || sx > w+radiusPx || sy < -radiusPx || sy > h+radiusPx) return;
-  splatsThisFrame++;
-  ectx.globalCompositeOperation = "source-over";
-  ectx.globalAlpha = clamp(alpha, 0, 1);
-  ectx.drawImage(splatSprite(rgb), sx-radiusPx, sy-radiusPx, radiusPx*2, radiusPx*2);
-  ectx.globalAlpha = 1;
+  var cx = proj[0], cy = proj[1];
+  var vig = ar.active ? 1 : 0.45 + 0.55*retinaVignette(proj[2]);
+  var tr = rgb[0]*vig, tg = rgb[1]*vig, tb = rgb[2]*vig;
+  var R = Math.max(0.8, radiusCells);
+  var x0 = Math.max(0, Math.floor(cx-R)), x1 = Math.min(RB.w-1, Math.ceil(cx+R));
+  var y0 = Math.max(0, Math.floor(cy-R)), y1 = Math.min(RB.h-1, Math.ceil(cy+R));
+  var data = RB.data, invR2 = 1/(R*R);
+  for (var y=y0;y<=y1;y++){
+    var dy = y+0.5-cy;
+    for (var x=x0;x<=x1;x++){
+      var dx = x+0.5-cx;
+      var d2 = (dx*dx+dy*dy)*invR2;
+      if (d2 > 1) continue;
+      var w = weight*(RB.boost||1)*Math.exp(-1.6*d2);
+      if (w > 0.92) w = 0.92;
+      var o = (y*RB.w+x)*3;
+      data[o]   += (tr-data[o])*w;
+      data[o+1] += (tg-data[o+1])*w;
+      data[o+2] += (tb-data[o+2])*w;
+    }
+  }
 }
 /* Persistence: the shutter time is the retinal decay time constant (tau).
-   The retinal buffer is a leaky integrator, dR/dt = (input - R)/tau:
-   in flowing light it settles to a STABLE image (input replenishes exactly
-   what decays — no photographic-paper accumulation); when input stops
-   (frozen + still, frozen + walking backwards) it decays as e^(-t/tau),
-   fading to black over the shutter time. Short shutter: a laser is a
-   moving pointer dot. Long shutter: trails linger, frozen image holds. */
+   Absorbed photons deposit into a FLOAT buffer; every frame the whole
+   buffer is multiplied by e^(-dt/tau) and anything below half a display
+   level snaps to exactly zero. In flowing light deposits replenish what
+   decays, so the image is STABLE (no photographic-paper accumulation);
+   when photons stop arriving (frozen + still, frozen + walking
+   backwards) it decays e^(-t/tau) to TRUE black — zero, not a residual
+   dim image. (The old canvas-alpha fade stalled forever: 8-bit alpha
+   rounding stops destination-out at ~1/(2*alpha) opacity, which is why
+   the fade never finished.) Short shutter: a laser is a moving pointer
+   dot. Long shutter: trails linger, frozen image holds. */
 var SHUTTER_MIN = 0.04, SHUTTER_MAX = 60;
 function shutterFromSlider(v){
   return SHUTTER_MIN * Math.pow(SHUTTER_MAX/SHUTTER_MIN, v/100);
@@ -1741,143 +1750,215 @@ function shutterLabel(tau){
   else if (tau > 8) base += " · long exposure";
   return base;
 }
-function fadeEye(dt){
-  var alpha = 1 - Math.exp(-dt/state.shutter); /* fade to black over shutter time */
-  ectx.globalCompositeOperation = "destination-out";
-  ectx.fillStyle = "rgba(0,0,0,"+alpha.toFixed(4)+")";
-  ectx.fillRect(0,0,eyeCanvas.width,eyeCanvas.height);
-  ectx.globalCompositeOperation = "source-over";
-}
-/* ================= retinal buffer: rasterised perceived image =================
-   The coherent image is computed mathematically, not accumulated from
-   splats: each retinal cell reverse-raycasts its lens direction into the
-   scene (traceRadiance: Lambertian diffuse, specular mirrors only) and
-   the buffer leaky-integrates that radiance with time constant = shutter.
-   Input flux scales with time scale (photon arrival rate): flowing time
-   refreshes to a stable image, slow time starves it, frozen time gives
-   zero input so the buffer simply decays e^(-t/shutter) to black while
-   individual intercepted photons paint events on top. A third of the rows are
-   re-rasterised per frame (retinal persistence hides the stagger); the
-   low resolution + smoothing upscale is the eye's optical blur, so Full
-   Photon Room reads as a lower-quality, lens-warped God view. Raw mode
-   (recon 0) turns this layer off entirely — confetti only. */
+/* ================= retinal buffer: absorbed photons only =================
+   The perceived image lives in a float buffer of retinal cells. The ONLY
+   thing that ever writes into it is depositPhoton() — a simulated photon
+   that travelled through the room and was physically intercepted by the
+   eye, reverse-traced to its source for reconstruction. There is no
+   scene render, warp, or fill underneath: turn the photons off and the
+   buffer is black; freeze time and it decays to black. The buffer is
+   drawn upscaled with smoothing (the eye's optical blur), so Full Photon
+   Room + reconstruction reads as a lower-quality, lens-warped God view
+   purely from photon density. Raw mode deposits at the raw interception
+   bearing with fat kernels — confetti, no coherent image. */
 var retinaCanvas = $("retinaCanvas"), rtctx = retinaCanvas.getContext("2d");
-var RB = { w: 0, h: 0, data: null, img: null, off: null, band: 0 };
+var RB = { w: 0, h: 0, data: null, img: null, off: null };
+var AB = { data: null }; /* approximation buffer, same dims as RB */
 function ensureRetinaBuffer(){
   var aspect = (eyeCanvas.width||1280)/Math.max(1, eyeCanvas.height||800);
   var coarse = window.matchMedia && window.matchMedia("(pointer:coarse)").matches;
-  var rh = coarse ? 132 : 176, rw = clamp(Math.round(rh*aspect), 180, 320);
+  var rh = coarse ? 176 : 240, rw = clamp(Math.round(rh*aspect), 240, 420);
   if (RB.w === rw && RB.h === rh && RB.data) return;
+  var old = RB.data, ow = RB.w, oh = RB.h;
   RB.w = rw; RB.h = rh;
   RB.data = new Float32Array(rw*rh*3);
+  if (old){ /* preserve the perceived image across resizes (dock open/close) */
+    for (var y=0;y<rh;y++){
+      var oy = Math.min(oh-1, Math.floor(y*oh/rh));
+      for (var x=0;x<rw;x++){
+        var ox = Math.min(ow-1, Math.floor(x*ow/rw));
+        var o = (y*rw+x)*3, oo = (oy*ow+ox)*3;
+        RB.data[o]=old[oo]; RB.data[o+1]=old[oo+1]; RB.data[o+2]=old[oo+2];
+      }
+    }
+  }
+  AB.data = new Float32Array(rw*rh*3); /* approximation restarts on resize */
   RB.off = document.createElement("canvas");
   RB.off.width = rw; RB.off.height = rh;
   RB.img = RB.off.getContext("2d").createImageData(rw, rh);
-  RB.band = 0;
 }
-function rasterGain(){
-  if (ar.active) return 0; /* AR: passthrough + veil + splats, no raster */
-  var r = state.recon;
-  return r*r*(3-2*r); /* smoothstep: raw = no coherent image */
-}
+function activeBuffer(){ return (state.approx && !ar.active && AB.data) ? AB.data : RB.data; }
 function retinaMean(){
-  if (!RB.data) return 0;
+  var data = activeBuffer();
+  if (!data) return 0;
   var sum = 0;
-  for (var i=0;i<RB.data.length;i+=3) sum += RB.data[i]+RB.data[i+1]+RB.data[i+2];
-  return sum/(RB.data.length/3)/765;
+  for (var i=0;i<data.length;i+=3) sum += data[i]+data[i+1]+data[i+2];
+  return sum/(data.length/3)/765;
+}
+function retinaMax(){
+  var data = activeBuffer();
+  if (!data) return 0;
+  var m = 0;
+  for (var i=0;i<data.length;i++) if (data[i] > m) m = data[i];
+  return m/255;
 }
 function clearRetinaBuffer(){
   ensureRetinaBuffer();
   RB.data.fill(0);
+  if (AB.data) AB.data.fill(0);
   drawRetina();
 }
-function updateRetina(dt, prime){
-  ensureRetinaBuffer();
-  var data = RB.data, i;
-  if (!prime){
-    var decay = Math.exp(-dt/state.shutter);
-    for (i=0;i<data.length;i++) data[i] *= decay;
+/* shutter decay in float, with a hard snap to zero: after ~3 taus the
+   image is at most a few display levels, and it always reaches exactly
+   black — no alpha-rounding stall, no floor, no residual. */
+function decayBuffer(data, dt){
+  if (!data || dt <= 0) return;
+  var decay = Math.exp(-dt/state.shutter);
+  for (var i=0;i<data.length;i++){
+    var v = data[i]*decay;
+    data[i] = v < 2.5 ? 0 : v; /* snap: true black, no residual */
   }
-  var gain = rasterGain();
-  var flux = prime ? 1 : clamp(effTimeScale(), 0, 1);
-  if (gain < 0.02 || flux <= 0){ drawRetina(); return; }
+}
+function decayRetina(dt){ decayBuffer(RB.data, dt); }
+function fadeEye(dt){ decayRetina(dt); }
+function updateRetina(dt){
+  ensureRetinaBuffer();
+  decayRetina(dt);
+  if (state.approx && !ar.active) updateApprox(dt);
+  drawRetina();
+}
+/* ================= Approximation (image warp) — SEPARATE mode =================
+   Cayden asked for this as a comparison/performance version, clearly
+   distinct from the honest photon simulation above: it takes the normally
+   rendered scene from the eye pose (the God-view renderer, photon points
+   and labels hidden) and mathematically warps that image through the
+   f-theta lens mapping onto the retina — ray-based image warping, no
+   individual photon paths. It is NEVER blended into reconstruction; the
+   photon buffer keeps running underneath untouched. Frozen rules are
+   applied approximately: frozen still/backward = no input, shutter decay
+   to true black; frozen forward = input flux proportional to forward
+   speed, sampled with velocity-aberration shift, so movement through the
+   field paints/warps the image. The honest photon mode is the reference. */
+var warpSrc = document.createElement("canvas");
+var warpHideList = null;
+function updateApprox(dt){
+  decayBuffer(AB.data, dt);
+  var flux;
+  if (effTimeScale() > 0) flux = clamp(effTimeScale(), 0, 1);
+  else {
+    var fwd = backwardComp(); /* >0 walking forward */
+    flux = clamp(fwd/Math.max(0.1, walkSpeed()), 0, 1);
+  }
+  if (flux <= 0.01 || !THREE_OK || !renderer) return; /* decay only: black */
+  /* render the scene from the eye pose, minus photons/labels/UI helpers */
+  if (!warpHideList){
+    warpHideList = [];
+    scene.traverse(function(o){ if (o.isSprite) warpHideList.push(o); });
+    [photonPoints, streakLines, arrowLines, haloPoints,
+     aimHandle, aimLine, highlightRing].forEach(function(o){
+       if (o) warpHideList.push(o);
+     });
+  }
+  var hidden = [];
+  for (var hi2=0;hi2<warpHideList.length;hi2++){
+    var ho = warpHideList[hi2];
+    if (ho.visible){ ho.visible = false; hidden.push(ho); }
+  }
+  syncDevices();
+  camera.position.set(player.x, player.y, player.z);
+  camera.rotation.y = -player.yaw - Math.PI/2;
+  camera.rotation.x = player.pitch;
+  renderer.render(scene, camera);
+  for (var hi=0;hi<hidden.length;hi++) hidden[hi].visible = true;
   var w = RB.w, h = RB.h;
+  if (warpSrc.width !== w || warpSrc.height !== h){ warpSrc.width = w; warpSrc.height = h; }
+  var wctx = warpSrc.getContext("2d", { willReadFrequently: true });
+  wctx.drawImage(renderer.domElement, 0, 0, w, h);
+  var src = wctx.getImageData(0, 0, w, h).data;
   var focalTheta = lensFocalTheta(w, h);
+  var focalPx = eyeFocal(w, h);
+  var add = (1 - Math.exp(-3*dt/state.shutter)) * flux;
+  /* velocity aberration: perceived directions shift by v/c of the photons */
   var g = gazeVec(), r = rightVec();
   var upv = { x: r.y*g.z - r.z*g.y, y: r.z*g.x - r.x*g.z, z: r.x*g.y - r.y*g.x };
-  /* each of 3 bands refreshes every 3rd frame: integration step 3dt,
-     retinal persistence (tau >> frame time) hides the stagger */
-  var add = prime ? 1 : (1 - Math.exp(-3*dt/state.shutter)) * flux;
-  var y0 = prime ? 0 : Math.floor(h*RB.band/3);
-  var y1 = prime ? h : Math.floor(h*(RB.band+1)/3);
-  RB.band = (RB.band+1) % 3;
-  for (var y=y0;y<y1;y++){
+  var cph = Math.max(0.5, photonSpeed());
+  var abR = (player.vx*r.x + player.vz*r.z)/cph;
+  var abU = (player.vx*upv.x + player.vy*upv.y + player.vz*upv.z)/cph;
+  var data = AB.data;
+  for (var y=0;y<h;y++){
     var dyPx = h/2 - (y+0.5);
     for (var x=0;x<w;x++){
       var dxPx = (x+0.5) - w/2;
       var rad = Math.hypot(dxPx, dyPx);
       var theta = rad/focalTheta;
       var o = (y*w+x)*3;
-      if (theta > RETINA_EDGE){
-        if (prime){ data[o]=0; data[o+1]=0; data[o+2]=0; }
-        continue;
-      }
+      if (theta > RETINA_EDGE) continue;
       var sinT = Math.sin(theta), cosT = Math.cos(theta);
-      var rr = rad > 0.001 ? sinT*dxPx/rad : 0;
-      var uu = rad > 0.001 ? sinT*dyPx/rad : 0;
-      var dx = g.x*cosT + r.x*rr + upv.x*uu;
-      var dy = g.y*cosT + upv.y*uu;
-      var dz = g.z*cosT + r.z*rr + upv.z*uu;
-      var tr = shadeRay(player.x, player.y, player.z, dx, dy, dz, 0);
-      var vig = retinaVignette(theta);
-      var trr = tr[0]*vig, trg = tr[1]*vig, trb = tr[2]*vig;
-      if (prime){ data[o]=trr; data[o+1]=trg; data[o+2]=trb; }
-      else {
-        data[o]   += trr*add;
-        data[o+1] += trg*add;
-        data[o+2] += trb*add;
-      }
+      var rr = (rad > 0.001 ? sinT*dxPx/rad : 0) - abR*cosT;
+      var uu = (rad > 0.001 ? sinT*dyPx/rad : 0) - abU*cosT;
+      var bf = cosT;
+      if (bf < 0.05) continue;
+      var sx = Math.round(w/2 + (rr/bf)*focalPx);
+      var sy = Math.round(h/2 - (uu/bf)*focalPx);
+      if (sx < 0 || sx >= w || sy < 0 || sy >= h) continue;
+      var so = (sy*w+sx)*4;
+      var vig = 0.45 + 0.55*retinaVignette(theta);
+      data[o]   += (src[so]*vig   - data[o])*add;
+      data[o+1] += (src[so+1]*vig - data[o+1])*add;
+      data[o+2] += (src[so+2]*vig - data[o+2])*add;
     }
   }
-  drawRetina();
-}
-function primeRetina(){
-  /* the eye was already looking before you arrived: start at steady state
-     when light is flowing (never while frozen — stillness must stay dark) */
-  if (effTimeScale() > 0 && rasterGain() >= 0.02) updateRetina(0, true);
 }
 function drawRetina(){
   if (!RB.data) return;
-  if (state.view !== "eye" && !ar.active) return; /* buffer still updates */
-  var gain = rasterGain();
-  rtctx.clearRect(0,0,retinaCanvas.width,retinaCanvas.height);
-  if (gain < 0.02) return;
-  var px = RB.img.data, data = RB.data;
-  for (var i=0, j=0;i<data.length;i+=3, j+=4){
-    px[j]   = data[i]   > 255 ? 255 : data[i];
-    px[j+1] = data[i+1] > 255 ? 255 : data[i+1];
-    px[j+2] = data[i+2] > 255 ? 255 : data[i+2];
-    px[j+3] = 255;
+  if (state.view !== "eye" && !ar.active) return; /* buffer still decays */
+  var px = RB.img.data, data = activeBuffer();
+  if (ar.active){
+    /* over camera passthrough: transparent where no light was absorbed,
+       so Reveal can lift the veil and black stays black */
+    for (var i=0, j=0;i<data.length;i+=3, j+=4){
+      var r=data[i], g=data[i+1], b=data[i+2];
+      px[j]   = r > 255 ? 255 : r;
+      px[j+1] = g > 255 ? 255 : g;
+      px[j+2] = b > 255 ? 255 : b;
+      var m = r>g ? (r>b?r:b) : (g>b?g:b);
+      px[j+3] = m*2.2 > 255 ? 255 : m*2.2;
+    }
+  } else {
+    for (var i2=0, j2=0;i2<data.length;i2+=3, j2+=4){
+      px[j2]   = data[i2]   > 255 ? 255 : data[i2];
+      px[j2+1] = data[i2+1] > 255 ? 255 : data[i2+1];
+      px[j2+2] = data[i2+2] > 255 ? 255 : data[i2+2];
+      px[j2+3] = 255; /* opaque: zero buffer = pure black, nothing beneath */
+    }
   }
   RB.off.getContext("2d").putImageData(RB.img, 0, 0);
-  rtctx.globalAlpha = gain;
-  rtctx.imageSmoothingEnabled = true;
-  try { rtctx.filter = "blur(1.2px)"; } catch (e) { /* optical blur, optional */ }
+  rtctx.clearRect(0,0,retinaCanvas.width,retinaCanvas.height);
+  rtctx.imageSmoothingEnabled = true; /* smoothing upscale = optical blur */
   rtctx.drawImage(RB.off, 0, 0, retinaCanvas.width, retinaCanvas.height);
-  try { rtctx.filter = "none"; } catch (e) {}
-  rtctx.globalAlpha = 1;
 }
-function fadeRetina(){
+var lastAbsorbAt = 0, stripCleared = true;
+function fadeRetina(dt){
+  /* strip ticks persist for about a shutter time, then are gone for real:
+     canvas alpha fades stall at low opacity, so once nothing has been
+     absorbed for 3 shutter times the strip is cleared outright */
+  if (!stripCleared && performance.now()-lastAbsorbAt > 3000*state.shutter+400){
+    rctx.clearRect(0,0,retina.width,retina.height);
+    stripCleared = true;
+    return;
+  }
+  var alpha = 1 - Math.exp(-(dt||0.016)/clamp(state.shutter, 0.25, 4));
   rctx.globalCompositeOperation = "destination-out";
-  rctx.fillStyle = "rgba(0,0,0,0.006)";
+  rctx.fillStyle = "rgba(0,0,0,"+alpha.toFixed(4)+")";
   rctx.fillRect(0,0,retina.width,retina.height);
   rctx.globalCompositeOperation = "source-over";
 }
 
-/* Room bounding-box outline: a separate wireframe layer drawn over the eye
-   view only while time is frozen, so the player keeps spatial orientation
-   while the absorbed-photon image warps (or fades to black walking backward).
-   It is deliberately NOT part of the retinal image: thin, dim, cool lines. */
+/* Room bounding-box outline: an OPTIONAL orientation wireframe (toggle B,
+   OFF by default) drawn over the eye view only while time is frozen. It is
+   deliberately NOT part of the perceived image and never fades with the
+   shutter — which is exactly why it defaults off: with it off, frozen +
+   still/backward is true black once the retinal buffer decays. */
 var boxDrawn = false;
 function drawRoomBox(){
   var show = state.view==="eye" && effTimeScale()<=0.01 && state.roomBox && !ar.active;
@@ -1937,7 +2018,7 @@ function drawRoomBox(){
     segment([i,0,-ROOM.z], [i,0,ROOM.z], "rgba(140,205,255,0.11)");
   for (i=-4;i<=4;i+=4)
     segment([-ROOM.x,0,i], [ROOM.x,0,i], "rgba(140,205,255,0.11)");
-  /* the screen, warm so it reads as a landmark, not a splat */
+  /* the screen, warm so it reads as a landmark, not a deposit */
   var sx = SCREEN.x;
   segment([sx,SCREEN.y0,-SCREEN.w/2],[sx,SCREEN.y0,SCREEN.w/2],"rgba(255,190,110,0.34)");
   segment([sx,SCREEN.y1,-SCREEN.w/2],[sx,SCREEN.y1,SCREEN.w/2],"rgba(255,190,110,0.34)");
@@ -1978,7 +2059,7 @@ function absorb(i, forward, rightC, upC, dist){
   /* raw bearing: where the photon intercepted you. Reconstructed bearing:
      the actual source/surface point projected through the same pinhole
      camera as God view — bearing AND distance, not direction at fixed
-     depth, so splat size and occlusion follow the source geometry. */
+     depth, so deposit size and occlusion follow the source geometry. */
   var rawD = Math.max(dist, 0.01);
   var bf = forward/rawD, br = rightC/rawD, bu = upC/rawD, alphaScale = 1;
   var ox = P.ox[i]-player.x, oy = P.oy[i]-player.y, oz = P.oz[i]-player.z;
@@ -2005,30 +2086,29 @@ function absorb(i, forward, rightC, upC, dist){
       if (occ && occ.t < od-0.18) alphaScale *= (1-recon);
     }
   }
-  /* splat size: raw = interception blob (nearer = bigger). Reconstructed
-     eye-bound = fixed solid angle per sample (uniform angular density, so
-     constant screen size; density slider trades size for fineness).
-     Other reconstructed = physical surface patch, angular size ~ 1/distance. */
-  var minDim = Math.min(eyeCanvas.width, eyeCanvas.height);
-  var focalPx = eyeFocal(eyeCanvas.width, eyeCanvas.height);
-  var rawR = minDim * (kind===1 ? 0.02 : 0.032) * state.photonSize *
+  /* deposit size: raw = fat interception blob (nearer = bigger), which is
+     what makes Raw read as confetti. Reconstructed eye-bound = fixed solid
+     angle per sample (uniform angular density, so constant retinal size;
+     density slider trades size for fineness). Other reconstructed =
+     physical surface patch, angular size ~ 1/distance. */
+  ensureRetinaBuffer();
+  var focalCells = eyeFocal(RB.w, RB.h);
+  var rawR = RB.h * (kind===1 ? 0.016 : 0.026) * state.photonSize *
              (1.15 - clamp(dist,0,EYE_R)/EYE_R*0.35);
   var reconR;
   if (P.aim[i])
-    reconR = minDim * 0.0165 * state.photonSize *
+    reconR = RB.h * 0.011 * state.photonSize *
              clamp(1/Math.sqrt(Math.max(0.05,state.roomDensity)), 0.55, 1.9);
   else {
     var patch = kind===1 ? 0.045 : kind===0 ? 0.09 : kind===2 ? 0.10 : 0.13;
-    reconR = clamp(focalPx*patch/Math.max(od,0.3),
-                   minDim*0.005, minDim*0.055) * state.photonSize;
+    reconR = clamp(focalCells*patch/Math.max(od,0.3),
+                   RB.h*0.005, RB.h*0.055) * state.photonSize;
   }
-  var radiusPx = lerp(rawR, reconR, recon);
-  var alpha = (kind===1 ? 0.97 : 0.85) * state.photonBright * alphaScale;
-  /* when the lens raster is carrying the coherent image, surface photons
-     are grain/events on top of it, not a second accumulating exposure */
-  if (kind !== 1)
-    alpha *= 1 - 0.62*rasterGain()*clamp(effTimeScale(),0,1);
-  eyeSplat(pc.rgb, bf, br, bu, radiusPx, alpha);
+  var radiusCells = lerp(rawR, reconR, recon);
+  var weight = (kind===1 ? 0.95 : 0.6) * state.photonBright * alphaScale *
+               lerp(0.55, 1, recon);
+  depositPhoton(pc.rgb, bf, br, bu, radiusCells, clamp(weight, 0, 1));
+  lastAbsorbAt = performance.now(); stripCleared = false;
 
   /* retina strip: azimuth across, elevation up/down, arrow = travel direction */
   var azimuth = Math.atan2(br, bf);
@@ -2098,7 +2178,6 @@ function absorb(i, forward, rightC, upC, dist){
   }
 }
 function checkAbsorption(){
-  splatsThisFrame = 0;
   /* The frozen rules: standing still absorbs nothing new (image holds);
      walking backwards absorbs nothing (back of your head intercepts, iris doesn't).
      They apply whenever time is fully stopped, by freeze or by time scale 0. */
@@ -2132,7 +2211,7 @@ function checkAbsorption(){
 function clearRetina(){
   rctx.clearRect(0,0,retina.width,retina.height);
   pctx.globalCompositeOperation = "source-over";
-  pctx.fillStyle = "#05080f"; pctx.fillRect(0,0,perceived.width,perceived.height);
+  pctx.fillStyle = "#000"; pctx.fillRect(0,0,perceived.width,perceived.height);
   ectx.clearRect(0,0,eyeCanvas.width,eyeCanvas.height);
   clearRetinaBuffer();
   state.absorbed = 0; state.impossible = 0;
@@ -2605,7 +2684,7 @@ function syncDevices(){
   var dim = state.reveal ? 0.35 : 1;
   roomLights.forEach(function(r){ r.light.intensity = r.base*dim; });
   haloPoints.visible = state.reveal;
-  /* AR eye view: un-absorbed photons stay invisible (only splats paint);
+  /* AR eye view: un-absorbed photons stay invisible (only absorbed ones paint);
      Reveal — or a browser without DOM overlay — shows the field itself. */
   var fieldVisible = !ar.active || state.reveal || ar.noOverlay;
   photonPoints.visible = fieldVisible;
@@ -3043,6 +3122,8 @@ function updateHUD(){
   $("impossibleStat").textContent = state.impossible>0
     ? state.impossible + " impossible photon" + (state.impossible===1?"":"s") + " eaten" : "";
   $("banner").textContent = state.reveal ? "✦ FROZEN · REVEALED"
+                          : (state.approx && state.view==="eye")
+                            ? "≈ APPROXIMATION (IMAGE WARP)" + (effTimeScale()===0 ? " · ❄ FROZEN" : "")
                           : effTimeScale()===0 ? "❄ FROZEN"
                           : state.timeScale<0.999 ? "⏳ TIME " + timeScaleLabel(state.timeScale) : "";
 }
@@ -3246,6 +3327,23 @@ Array.prototype.forEach.call($("reconPresets").children, function(b){
   });
 });
 
+/* ---- eye model: honest photons vs approximation (image warp) ---- */
+function setApprox(v){
+  state.approx = !!v;
+  Array.prototype.forEach.call($("eyeModelPresets").children, function(b){
+    b.setAttribute("aria-pressed",
+      String((b.getAttribute("data-model")==="approx") === state.approx));
+  });
+  if (state.approx) setView("eye");
+  captionCache = "";
+  updateHUD();
+}
+Array.prototype.forEach.call($("eyeModelPresets").children, function(b){
+  b.addEventListener("click", function(){
+    setApprox(b.getAttribute("data-model")==="approx"); b.blur();
+  });
+});
+
 /* ---- full photon room ---- */
 $("fullRoomBtn").addEventListener("click", function(){
   state.fullRoom = !state.fullRoom;
@@ -3254,10 +3352,10 @@ $("fullRoomBtn").addEventListener("click", function(){
     ? "✦ Full Photon Room mode — ON (heavy!)"
     : "✦ Full Photon Room mode — off";
   if (state.fullRoom){
-    if (state.photonCap < 20000){
-      state.photonCap = 20000;
-      $("capSlider").value = 20000;
-      $("capVal").textContent = "20,000";
+    if (state.photonCap < 24000){
+      state.photonCap = 24000;
+      $("capSlider").value = 24000;
+      $("capVal").textContent = "24,000";
     }
     /* reconstructed perception is what makes the room cohere into objects;
        at 100% Eye view is a pointillist version of God view, same pose */
@@ -3265,7 +3363,7 @@ $("fullRoomBtn").addEventListener("click", function(){
     setView("eye");
     /* fill the eye-bound stream now so the room is already there when you
        look (skipped while frozen — standing still must stay dark) */
-    if (effTimeScale() > 0) prewarm(1.3);
+    if (effTimeScale() > 0) prewarm(2.2);
   }
   this.blur(); updateHUD();
 });
@@ -3341,7 +3439,7 @@ function setMode(mode){
   if (!ar.active){
     player.vx = 0; player.vz = 0; player.pitch = 0;
     if (mode==="proj"){ player.x = -0.5; player.z = 2.9; player.yaw = 0.12; }
-    else { player.x = -1.6; player.z = 1.7; player.yaw = -1.62; }
+    else { player.x = -3.5; player.z = 2.8; player.yaw = -0.55; }
   }
   prewarm(ar.active ? 0.8 : 1.8);
   syncArBar();
@@ -3399,13 +3497,25 @@ function prewarm(seconds){
     emit(dt); stepPhotons(dt); checkAbsorption(); fadeEye(dt);
   }
   state.frozen = wasFrozen; state.timeScale = wasScale;
-  primeRetina(); /* no-op while frozen: stillness must stay dark */
+  /* no primed image: whatever is on the retina got there by absorption
+     during the prewarm itself (skipped while frozen — stillness is dark) */
 }
 
 /* caption: makes the perception rules obvious moment to moment */
 var captionCache = "";
 function updateCaption(){
   var html;
+  if (state.approx && state.view === "eye" && !ar.active){
+    html = effTimeScale()===0
+      ? (backwardComp() < -0.25
+          ? "<b>≈ Approximation (image warp):</b> walking backwards while frozen — black. No warped input, shutter decay to true black."
+          : playerSpeed() < 0.08
+            ? "<b>≈ Approximation (image warp):</b> frozen and still — the warped image fades over your shutter time (" + shutterLabel(state.shutter) + ") to true black."
+            : "<b>≈ Approximation (image warp):</b> frozen, moving — your motion through the field paints/warps the image approximately. Switch to Honest photons for the real interception model.")
+      : "<b>≈ Approximation (image warp):</b> rendered scene warped through the lens mapping — a comparison/performance mode, <b>not</b> simulated photons. Honest photons (Settings → Eye model) is the reference.";
+    if (html !== captionCache){ captionCache = html; $("caption").innerHTML = html; }
+    return;
+  }
   if (state.view === "god"){
     html = state.reveal
       ? "<b>Reveal:</b> every suspended photon, arrows showing where each was heading. Walk through the field — your eye still eats what it intercepts. <b>V</b> for Eye view."
@@ -3413,7 +3523,7 @@ function updateCaption(){
         ? "<b>God view, time frozen.</b> The light hangs in the air. Flip to <b>Eye view (V)</b> and walk forwards through it. Drag devices/mirrors to rearrange the suspended field."
         : "<b>God view:</b> the whole lab and every photon, for orientation. <b>Click-drag (or touch-drag) the lamp, laser, projector, or mirrors</b> to move them; drag empty space to look. <b>V</b> for Eye view.";
   } else if (state.fullRoom && effTimeScale()>0){
-    html = "<b>Full Photon Room:</b> every surface emits photons; your lens rasterises the diffuse room onto your retina — a lower-quality, lens-warped God view from this exact spot, with photon grain on top. Flip <b>V</b> to compare." +
+    html = "<b>Full Photon Room:</b> every surface emits photons and your Eye view is built only from the ones you absorb — a lower-quality, lens-warped God view from this exact spot, grain and all, no fake render underneath. Flip <b>V</b> to compare." +
       (state.recon>0.75 ? ""
        : state.recon<0.25 ? " (Raw mode: no coherent image, just interception confetti — slide reconstruction to 100% for the room.)"
        : " (Blended perception — 100% for the full room, 0% for raw.)");
@@ -3430,7 +3540,7 @@ function updateCaption(){
     html = "<b>Time frozen, moving:</b> your view paints itself from photons you walk into — even ones that were flying away from you." +
       (state.recon>0.5 ? " Reconstructed, each one is painted back on its source." : " Long shutter draws trails; short shutter leaves only a pointer dot.");
   } else {
-    html = "<b>Eye view:</b> your lens projects the diffuse room onto your retina; the image is stable while light flows and fades over your shutter time (" +
+    html = "<b>Eye view:</b> diffuse surface photons enter your pupil and paint this by direction — coherent and stable while light flows, fading to true black over your shutter time (" +
       shutterLabel(state.shutter) + ") when it stops. Aim at a device and hold <b>E</b> to drag it. <b>Space</b> freezes, <b>V</b> is God view.";
   }
   if (html !== captionCache){ captionCache = html; $("caption").innerHTML = html; }
@@ -3453,12 +3563,9 @@ function resizeStage(){
   var dpr = Math.min(2, window.devicePixelRatio||1);
   var ew = Math.round(w*dpr), eh = Math.round(h*dpr);
   if (eyeCanvas.width !== ew || eyeCanvas.height !== eh){
-    /* preserve the retinal image across resizes */
-    var keep = document.createElement("canvas");
-    keep.width = eyeCanvas.width; keep.height = eyeCanvas.height;
-    if (keep.width && keep.height) keep.getContext("2d").drawImage(eyeCanvas,0,0);
+    /* the perceived image lives in the float retinal buffer, which
+       preserves itself across resizes; eyeCanvas is just an overlay */
     eyeCanvas.width = ew; eyeCanvas.height = eh;
-    if (keep.width && keep.height) ectx.drawImage(keep,0,0,ew,eh);
   }
   if (retinaCanvas.width !== ew || retinaCanvas.height !== eh){
     retinaCanvas.width = ew; retinaCanvas.height = eh;
@@ -3480,7 +3587,7 @@ function frame(now, xrFrame){
   if (!renderer) requestAnimationFrame(frame);
   try {
     var rawDt = (now-lastT)/1000;
-    var dt = Math.min(0.033, Math.max(0.0001, rawDt));
+    var dt = Math.min(0.05, Math.max(0.0001, rawDt));
     lastT = now;
     if (ar.active){
       /* phone pose is the eye: position, gaze, and walking velocity */
@@ -3500,9 +3607,9 @@ function frame(now, xrFrame){
     /* retinal decay runs on wall-clock time, so the shutter fade keeps
        its e^(-t/tau) timing even if the frame rate dips */
     var rdt = clamp(rawDt, 0.0001, 0.1);
-    fadeEye(rdt);
-    updateRetina(rdt);
-    fadeRetina();
+    RB.boost = clamp(rawDt*60, 1, 3); /* flux per photon at low frame rates */
+    updateRetina(rdt); /* shutter decay (float, to true zero) + draw */
+    fadeRetina(rdt);
     drawRoomBox();
     if (ar.active || state.view === "god") renderGod(dt);
     if (ar.active) updateArVeil(clamp(rawDt, 0, 0.1));
@@ -3901,8 +4008,8 @@ function setupArSession(){
   var overlay = $("arOverlay");
   overlay.classList.remove("ar-prep");
   overlay.insertBefore(retinaCanvas, $("arStatus"));
-  overlay.insertBefore(eyeCanvas, $("arStatus")); /* splats over the veil */
-  retinaCanvas.hidden = true; /* passthrough is the image; raster stays off */
+  overlay.insertBefore(eyeCanvas, $("arStatus")); /* tap target over the veil */
+  retinaCanvas.hidden = false; /* absorbed-photon image, transparent where black */
   eyeCanvas.hidden = false;
   $("godWrap").hidden = false; /* GL canvas must be live for presenting */
   applyArLayout();
@@ -4089,7 +4196,7 @@ document.querySelector(".ar-bottom").addEventListener("pointerdown", function(){
 
 /* ============================== init ============================== */
 drawPattern("grid");
-pctx.fillStyle = "#05080f"; pctx.fillRect(0,0,perceived.width,perceived.height);
+pctx.fillStyle = "#000"; pctx.fillRect(0,0,perceived.width,perceived.height);
 if (THREE_OK){
   try { buildScene(); }
   catch (err) {
@@ -4115,10 +4222,11 @@ syncArControls();
 detectAr();
 window.ChronosOptics = { state: state, player: player, photons: P,
   mirrors: mirrors, lamp: lamp, laser: laser, projector: projector,
-  setTimeScale: setTimeScale, setRecon: setRecon, setFrozen: setFrozen,
+  setTimeScale: setTimeScale, setRecon: setRecon, setFrozen: setFrozen, setApprox: setApprox,
   setView: setView, setMode: setMode, setShutter: setShutter,
-  updateRetina: updateRetina, primeRetina: primeRetina, retinaMean: retinaMean,
-  rasterGain: rasterGain, lensProject: lensProject, diffuseDir: diffuseDir,
+  updateRetina: updateRetina, retinaMean: retinaMean, retinaMax: retinaMax,
+  retinaBuffer: RB, depositPhoton: depositPhoton,
+  lensProject: lensProject, diffuseDir: diffuseDir,
   traceRadiance: traceRadiance, shadeDiffuse: shadeDiffuse,
   spawn: spawn, stepPhotons: stepPhotons, checkAbsorption: checkAbsorption,
   fadeEye: fadeEye, clearRetina: clearRetina,
