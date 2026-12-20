@@ -141,6 +141,40 @@
     color:var(--ice); text-shadow:0 1px 8px #000; text-align:right;
   }
   body.reveal .banner{ color:#ff9ae6; }
+  /* Eye model switch: lives in the main action bar, always visible —
+     honest photon simulation vs the approximation (image warp) version */
+  .eye-model-bar{
+    display:flex; align-items:stretch; gap:0; flex:1 1 340px;
+    border:1.5px solid #7a2c63; border-radius:12px; overflow:hidden;
+    background:rgba(46,10,38,.55);
+  }
+  .eye-model-label{
+    display:flex; align-items:center; padding:0 10px;
+    font-family:var(--mono); font-size:.72rem; font-weight:700;
+    letter-spacing:.06em; text-transform:uppercase; color:#ff9ae6;
+    background:rgba(255,95,210,.12); white-space:nowrap;
+  }
+  .eye-model-bar button{
+    flex:1; background:transparent; color:var(--dim); border:0;
+    padding:9px 8px; font-size:.9rem; font-weight:700; min-height:2.6rem;
+  }
+  .eye-model-bar button[aria-pressed="true"]{ background:#5c1450; color:#ffe3f8; }
+  body.approx .banner{
+    color:#ffd7f4; background:rgba(70,10,58,.85);
+    border:1.5px solid var(--magenta); border-radius:999px;
+    padding:6px 14px; text-shadow:none;
+  }
+  .ctl.eye-model-top{
+    border:1.5px solid #7a2c63; border-radius:12px; padding:11px 12px 4px;
+    background:rgba(255,95,210,.07); margin-bottom:14px;
+  }
+  .ctl.eye-model-top .lab{ font-size:.95rem; }
+  .ctl.eye-model-top .preset-row button{ padding:11px 4px; font-size:.86rem; }
+  @media (max-width: 620px){
+    .eye-model-bar{ flex:1 1 100%; order:3; }
+    .eye-model-label{ padding:0 8px; }
+    .eye-model-bar button{ font-size:.84rem; padding:8px 4px; }
+  }
   .caption{
     position:absolute; left:50%; bottom:12px; transform:translateX(-50%); z-index:5;
     max-width:min(640px, calc(100% - 24px)); text-align:center; pointer-events:none;
@@ -460,7 +494,7 @@
         <h1>Seeing, but <span class="ice">time is stopped</span></h1>
         <p><b>Seeing is just photons hitting your eye.</b> This is a real 3D lab, and the main screen — <b>Eye view</b> — works like an eye, not photographic paper and not a camera. A <b>lens</b> maps each incoming direction through your pupil onto a <b>spherical retina</b> (inverted there; your brain flips it back, which is what you see), with a real field-of-view edge and vignetting. The image is built <b>only</b> from simulated photons your eye actually absorbs, deposited through that lens mapping onto the retina — there is no rendered picture underneath it. If no photons arrive, there is no image: just black. Normally you only catch photons already travelling <b>toward</b> you; light flying away is gone forever.</p>
         <p><b>Freeze time</b> and every photon hangs suspended in the air — but <b>you keep walking</b>. Walk into a frozen photon through the front of your eye and you absorb it, even if it was originally flying <b>away from you</b>. That should be impossible. That's the whole toy.</p>
-        <p class="rules"><b>The frozen rules:</b> stand still and no new light can reach you — the image on your retina <b>fades to black over your shutter time</b>. Walk <b>backwards</b> and it fades to black the same way: you're backing into photons with the back of your head, none enter your iris. Walk <b>forwards</b> through suspended light and your view paints itself as you eat photons. In flowing light the image is continuously refreshed and <b>stable</b> — it does not keep accumulating brighter like long-exposure paper, unless you crank the shutter very long.</p>
+        <p class="rules"><b>The frozen rules:</b> stand still and no new light can reach you — the image on your retina <b>fades to black over your shutter time</b>. Walk <b>backwards</b> and it fades to black the same way: you're backing into photons with the back of your head, none enter your iris. Walk <b>forwards</b> through suspended light and your view paints itself as you eat photons — and eaten photons are <b>gone</b>, so retracing the exact same path paints nothing until time flows and refills the field. In flowing light the image is continuously refreshed and <b>stable</b> — it does not keep accumulating brighter like long-exposure paper, unless you crank the shutter very long.</p>
         <p><b>Shutter time</b> is your retina's persistence: the decay time constant of the retinal buffer. Very <b>short</b>: the image responds and fades almost instantly, so a laser reads as a single moving pointer dot. Very <b>long</b>: trails linger, sweeping or walking through a beam draws a persistent glowing line, and a frozen image holds. When no new photons arrive, brightness decays as e<sup>−t/shutter</sup> — after one shutter time it's at 37%, after three it's essentially black, and it always finishes at <b>true black</b> — no residual glow. An optional <b>room outline</b> wireframe (off by default, toggle <kbd>B</kbd>) can stay visible while frozen so you don't get lost — it isn't light your eye absorbed, just an orientation reference, which is why it defaults off.</p>
         <p><b>Walls are diffuse, mirrors are mirrors.</b> Walls, floor, benches and the screen scatter light in all directions (Lambertian): their brightness depends on the angle and distance of the light hitting them, not on your viewing angle, and they never show a sharp reflected image. Only the three mirror panels reflect specularly — angle in equals angle out — so only they show you a virtual image behind the glass.</p>
         <p><b>Dragging devices:</b> aim your crosshair at the <b>lamp, laser, projector, or a mirror</b> — a prompt appears — then <b>hold <kbd>E</kbd></b> (or hold the mouse button) and walk/look: the device is carried in front of you. Release to drop it. In <b>God view</b>, just click-drag (or touch-drag) any device across the floor; drag the laser's ring to aim it. On touch, aim at a device and hold the <b>“Hold to drag”</b> button while you walk with the joystick. Aim at a mirror and <b>hold <kbd>R</kbd></b> to rotate it (Shift+R turns it back).</p>
@@ -468,7 +502,8 @@
         <p><b>Mirrors:</b> three reflective panels bounce photons specularly — angle one into the laser beam and the beam bends. Frozen, the reflected path hangs in the air for you to walk through.</p>
         <p><b>Raw vs reconstructed seeing:</b> your eyes do a lot to show you the <i>source</i> of the light you see — your brain assumes every photon travelled in a straight line and projects it backward to where it must have come from. The <b>reconstruction blend</b> slider does the same: raw mode paints photons where they hit you; reconstructed mode paints them back on their source or surface. Walk frozen through outgoing projector light reconstructed and it collapses onto the projector itself. Mirror photons reconstruct into the <b>virtual image behind the mirror</b> — your brain is fooled exactly the way real mirrors fool it.</p>
         <p class="rules"><b>Normal vision works like a real eyeball first:</b> every surface — walls, floor, ceiling, benches, screen, devices — scatters light diffusely, photons travel to your eye and enter through the pupil, and the lens maps each one by direction onto your spherical retina. Standing still in flowing light, the image is coherent and stable, formed <b>only</b> from absorbed photons. <b>Full Photon Room mode</b> turns that same stream denser and fills the room's volume with ambient photons too, so the suspended field itself is thick enough to walk through and read. With <b>reconstruction at 100%</b>, Eye view looks like a lower-quality, lens-warped version of God view from the same spot — same room, same objects — built <b>only</b> from absorbed photons: each surface photon is reverse-traced to where it left (diffuse Lambertian scattering, specular only on mirrors), travels to your eye, and is deposited on your retina at its source's bearing. No fake render fills in behind it; the picture is photon density, grain and all. Freeze time and no new photons arrive — the image fades over your shutter time to true black, and only photons you physically walk into can repaint it. It is still <b>resource-heavy</b> and may lag; density and photon-cap controls trade smoothness for completeness.</p>
-        <p><b>Approximation (image warp) mode</b> (Settings → Eye model) is a clearly separate comparison version: instead of simulating individual photon paths, it renders the scene from your eye pose and mathematically warps that image through the lens/retina mapping. Frozen rules apply approximately — still or backward fades over shutter time to true black, walking forward paints/warps by your motion through the field. It is never blended into the honest photon Eye view, which remains the reference; the approximation is for comparison and performance.</p>
+        <p><b>Almost nothing is capped anymore.</b> Photon cap runs to 150,000, emission/density/brightness/size sliders are logarithmic and go far past sensible (tens of times normal), shutter runs 5 ms to 10 minutes, c and walk speed range from a crawl to faster-than-light cheat territory, and time scale goes up to 8× as well as down to freeze. Defaults are denser than before. The only safeguard is an <b>auto-quality</b> step-down that engages solely under sustained frame-rate collapse and steps back up when things recover — it never preemptively limits you. Most photons now spawn going <b>everywhere</b> — full diffuse hemisphere emission from every surface, the lamp omnidirectional, beams and projector light out and reflected — filling the room volume; your eye absorbs whichever ones actually reach it, and a small eye-bound supplement only keeps the flowing image coherent at toy light speed. When you <b>freeze</b>, the suspended field is topped up to a dense volume of in-flight photons (each simulated photon stands for a bundle of real ones — a real room holds astronomically more), so walking forward through frozen light intercepts enough of them to actually paint the image; standing still or backing up still absorbs nothing and fades to black.</p>
+        <p><b>Approximation (image warp) mode</b> — the <b>≈ Approximation warp</b> button in the <b>Eye model</b> switch in the bar under the stage (also at the top of Settings) — is a clearly separate comparison version: instead of simulating individual photon paths, it renders the scene from your eye pose and mathematically warps that image through the lens/retina mapping. Frozen rules apply approximately — still or backward fades over shutter time to true black, walking forward paints/warps by your motion through the field. It is never blended into the honest photon Eye view, which remains the reference; the approximation is for comparison and performance.</p>
         <p>Lost? <b>God view</b> shows the whole 3D room and every photon — drag devices there, and <b>Reveal</b> lights up the entire suspended field.</p>
         <p class="rules"><b>Android AR mode:</b> on a phone with <b>Chrome for Android</b>, <b>ARCore</b> support, and this page served over <b>HTTPS</b>, the <b>Enter AR</b> button below the stage starts a WebXR session: your camera shows your real room, and the lamp, laser, mirrors, projector, and screen are anchored in it at real-world scale. Your phone's tracked position <i>is</i> your eye. Photons emit into your physical space; <b>freeze time</b> and they hang in the air in your room — walk <b>forwards</b> through them and absorbed photons paint your view, walk <b>backwards</b> and it fades to black, exactly like the virtual lab. A dark veil over the camera feed keeps those eye rules honest (you only see light you absorb); <b>Reveal</b> lifts the veil and shows every suspended photon in your room.</p>
         <p><b>AR controls:</b> the lab places itself in front of you when AR starts. Pick <b>Lab, Lamp, Laser, Projector, or a Mirror</b> in the bottom bar, aim the reticle at a floor, desk, or table (surface detection via hit-test where your phone supports it), and <b>tap</b> to place it there — put the Lab on the floor, devices wherever they fit. <b>Freeze</b> and <b>Reveal</b> are on the bottom bar; <b>Controls</b> opens shutter time, slow-time, source reconstruction, emission rates, mirror angle, and quality. Photon density is capped and auto-scaled for phone performance. Clear some floor space first, watch where you walk — the veil can go fully black walking backwards — and tap <b>Exit</b> to leave. iPhone Safari and desktop browsers don't offer WebXR AR, so the button stays disabled there with a note; everything else on this page still works.</p>
@@ -487,6 +522,11 @@
     <div class="actionbar">
       <button class="btn" id="freezeBtn" aria-pressed="false">❄ Freeze time<span class="key">SPACE</span></button>
       <button class="btn" id="revealBtn" aria-pressed="false">✦ Freeze + reveal all photons<span class="key">F</span></button>
+      <div class="eye-model-bar" role="group" aria-label="Eye model: honest photons or approximation warp">
+        <span class="eye-model-label">Eye model</span>
+        <button data-model="photon" aria-pressed="true">◉ Honest photons</button>
+        <button data-model="approx" aria-pressed="false">≈ Approximation warp</button>
+      </div>
       <button class="btn" id="clearBtn">Clear retina<span class="key">C</span></button>
       <button class="btn" id="howBtn">How it works</button>
       <button class="btn" id="settingsBtn" aria-pressed="true" aria-expanded="true" aria-controls="settingsDock">⚙ Settings</button>
@@ -500,6 +540,8 @@
       <span class="chip hot" id="chipScale">time scale <b>1.00×</b></span>
       <span class="chip" id="chipC">c <b>1.00×</b></span>
       <span class="chip mag" id="chipRoom" hidden>full photon room <b>on</b></span>
+      <span class="chip mag" id="chipEyeModel">eye model <b>honest photons</b></span>
+      <span class="chip" id="chipQuality" hidden>auto-quality <b>full</b></span>
       <span class="chip" id="chipWalk">walk <b>0.35c</b></span>
       <span class="chip" id="chipShutter">shutter <b>1.8 s</b></span>
       <span class="chip" id="chipDoppler">doppler <b>off</b></span>
@@ -533,6 +575,14 @@
 
     <section class="panel controls">
       <h2>Lab controls</h2>
+      <div class="ctl eye-model-top">
+        <span class="lab">👁 Eye model — how seeing is computed</span>
+        <div class="preset-row" id="eyeModelPresets">
+          <button data-model="photon" aria-pressed="true">◉ Honest photons</button>
+          <button data-model="approx" aria-pressed="false">≈ Approximation (image warp)</button>
+        </div>
+        <div class="hint"><b>Honest photons</b> is the reference: diffuse surface photons travel to your eye, enter the pupil, and the image emerges only from absorbed photons. <b>Approximation (image warp)</b> is a separate comparison/performance mode: it renders the scene from your eye pose and mathematically warps that image through the lens mapping — no individual photon paths, and it is <b>never</b> blended into reconstruction. Frozen rules still apply approximately: still/backward fades over shutter time to true black, forward movement paints/warps by motion through the field. This switch is also in the bar under the stage, so you never have to dig for it.</div>
+      </div>
       <div class="seg" role="group" aria-label="Mode">
         <button id="modeLab" aria-pressed="true">Lab</button>
         <button id="modeProj" aria-pressed="false">Projector &amp; Wall</button>
@@ -547,26 +597,18 @@
           <button data-ts="0.1" aria-pressed="false">0.1×</button>
           <button data-ts="0.5" aria-pressed="false">0.5×</button>
           <button data-ts="1" aria-pressed="true">1×</button>
+          <button data-ts="4" aria-pressed="false">4×</button>
         </div>
-        <div class="hint">Slows photon propagation itself — distinct from the c slider below. At 0.01× light crawls and you can walk alongside a wavefront or catch photons fleeing from you; at 0 it is a full freeze. You always move at full speed. Perfect for the backlight's per-pixel photon flood.</div>
+        <div class="hint">Slows photon propagation itself — or speeds it past real time, up to 8× on the slider. Distinct from the c slider below. At 0.01× light crawls and you can walk alongside a wavefront or catch photons fleeing from you; at 0 it is a full freeze. You always move at full speed. Perfect for the backlight's per-pixel photon flood.</div>
       </div>
 
       <button class="fullroom-btn" id="fullRoomBtn" aria-pressed="false">✦ Full Photon Room mode — off</button>
       <div class="ctl">
-        <label for="roomDensitySlider">Photon-room density <span class="val" id="roomDensityVal">1.0×</span></label>
-        <input type="range" id="roomDensitySlider" min="0.25" max="3" step="0.05" value="1">
-        <label for="capSlider">Photon cap (quality) <span class="val" id="capVal">24,000</span></label>
-        <input type="range" id="capSlider" min="4000" max="24000" step="1000" value="24000">
-        <div class="warn">⚠ <b>Full Photon Room</b> makes every wall, floor, bench, and the screen itself emit photons. Normal Eye view already runs on absorbed surface photons alone; Full Photon Room makes the stream denser and fills the volume — fully immersive, and <b>resource-heavy</b>. It may lag, especially at high density/cap.</div>
-      </div>
-
-      <div class="ctl">
-        <span class="lab">Eye model</span>
-        <div class="preset-row" id="eyeModelPresets">
-          <button data-model="photon" aria-pressed="true">Honest photons</button>
-          <button data-model="approx" aria-pressed="false">≈ Approximation (image warp)</button>
-        </div>
-        <div class="hint"><b>Honest photons</b> is the reference: diffuse surface photons travel to your eye, enter the pupil, and the image emerges only from absorbed photons. <b>Approximation (image warp)</b> is a separate comparison/performance mode: it renders the scene from your eye pose and mathematically warps that image through the lens mapping — no individual photon paths, and it is <b>never</b> blended into reconstruction. Frozen rules still apply approximately: still/backward fades over shutter time to true black, forward movement paints/warps by motion through the field.</div>
+        <label for="roomDensitySlider">Photon-room density <span class="val" id="roomDensityVal">1.5×</span></label>
+        <input type="range" id="roomDensitySlider" min="0" max="1000" step="1" value="590">
+        <label for="capSlider">Photon cap (quality) <span class="val" id="capVal">120,000</span></label>
+        <input type="range" id="capSlider" min="0" max="1000" step="1" value="955">
+        <div class="warn">⚠ <b>Full Photon Room</b> makes every wall, floor, bench, and the screen itself emit photons. Normal Eye view already runs on absorbed surface photons alone; Full Photon Room makes the stream denser and fills the volume — fully immersive, and <b>resource-heavy</b>. Caps are now huge (150,000 photons, density to 30×, log sliders throughout) because God view handled everything easily; an auto-quality safeguard only steps emission down under sustained frame-rate collapse, and steps back up when it recovers.</div>
       </div>
 
       <div class="ctl">
@@ -581,6 +623,14 @@
         <div class="hint">Your eyes do a lot of work to show you the <b>source</b> of light: your visual system assumes photons travelled in straight lines and projects each one backward to where it came from. <b>Raw</b> paints photons where they hit you — no coherent image, just interception confetti. <b>Reconstructed</b> is the brain's render, built only from absorbed photons traced back to their source/surface — outgoing projector light collapses onto the projector, room surfaces snap into place from photon density alone (no fake render underneath), and mirror light lands in the <b>virtual image behind the mirror</b>, which is exactly how mirrors fool your brain. Try frozen + reconstructed while walking through the projector beam.</div>
       </div>
 
+      <div class="ctl">
+        <label for="apertureSlider">Eye aperture (interception radius) <span class="val" id="apertureVal">0.75 m</span></label>
+        <input type="range" id="apertureSlider" min="0" max="1000" step="1" value="692">
+        <label for="gainSlider">Retinal gain (deposit strength) <span class="val" id="gainVal">2.8×</span></label>
+        <input type="range" id="gainSlider" min="0" max="1000" step="1" value="629">
+        <div class="hint">How big your eye's interception sphere is (0.05–2.5 m, log) and how hard each absorbed photon paints (0.05×–30×). Bigger aperture + higher gain = frozen walks paint faster and fuller; tiny aperture + low gain = you have to hunt for individual photons. Each simulated photon stands for a bundle of real ones, so these are really "how much light one bundle represents".</div>
+      </div>
+
       <div class="toggles">
         <button class="toggle" id="arrowsToggle" aria-pressed="false"><span class="dot"></span>Direction arrows</button>
         <button class="toggle" id="dopplerToggle" aria-pressed="false"><span class="dot"></span>Doppler shift</button>
@@ -592,37 +642,37 @@
 
       <div class="ctl">
         <label for="shutterSlider">Shutter time (eye persistence) <span class="val" id="shutterVal">1.8 s</span></label>
-        <input type="range" id="shutterSlider" min="0" max="100" step="1" value="52">
+        <input type="range" id="shutterSlider" min="0" max="100" step="1" value="50">
         <div class="hint">Your retina's persistence (decay time constant). In flowing light the image is stable, not accumulating; when photons stop arriving — frozen, standing still or walking backwards — it fades to <b>true black</b> over this time (37% left after one shutter time, nothing left after a few). Very short: a laser is a single moving pointer dot. Very long: trails linger and a frozen image holds.</div>
       </div>
 
       <div class="ctl">
         <label for="cSlider">Speed of light <span class="val" id="cVal">c = 1.00×</span></label>
-        <input type="range" id="cSlider" min="0.2" max="2.5" step="0.05" value="1">
-        <div class="hint">Slows or speeds every photon — lamp, laser, projector. Your walk speed stays the same fraction of c, so a slower c also makes you slower.</div>
+        <input type="range" id="cSlider" min="0" max="1000" step="1" value="566">
+        <div class="hint">Slows or speeds every photon — lamp, laser, projector — from 0.02× to 20× (log slider). Your walk speed stays the same fraction of c, so a slower c also makes you slower.</div>
       </div>
 
       <div class="ctl">
         <label for="walkSlider">Walk speed (relativity) <span class="val" id="walkVal">0.35 c</span></label>
-        <input type="range" id="walkSlider" min="0.1" max="0.9" step="0.01" value="0.35">
-        <div class="hint">With Doppler on: charging head-on into photons blueshifts them, chasing them from behind redshifts them, crossing sideways gives a smaller transverse shift.</div>
+        <input type="range" id="walkSlider" min="0" max="1000" step="1" value="684">
+        <div class="hint">0.005c to 2.5c (log slider) — yes, past light speed, it's a cheat slider. With Doppler on: charging head-on into photons blueshifts them, chasing them from behind redshifts them, crossing sideways gives a smaller transverse shift.</div>
       </div>
 
       <div class="ctl">
         <span class="lab">Emission rates</span>
         <label for="lampRateSlider">Lamp emission <span class="val" id="lampRateVal">100%</span></label>
-        <input type="range" id="lampRateSlider" min="0" max="3" step="0.05" value="1">
+        <input type="range" id="lampRateSlider" min="0" max="1000" step="1" value="555">
         <label for="laserRateSlider">Laser emission <span class="val" id="laserRateVal">100%</span></label>
-        <input type="range" id="laserRateSlider" min="0" max="3" step="0.05" value="1">
+        <input type="range" id="laserRateSlider" min="0" max="1000" step="1" value="555">
         <label for="projRateSlider">Projector emission <span class="val" id="projRateVal">100%</span></label>
-        <input type="range" id="projRateSlider" min="0" max="3" step="0.05" value="1">
+        <input type="range" id="projRateSlider" min="0" max="1000" step="1" value="555">
         <label for="backlightRateSlider">Backlight emission (per image region) <span class="val" id="backlightRateVal">100%</span></label>
-        <input type="range" id="backlightRateSlider" min="0" max="3" step="0.05" value="1">
+        <input type="range" id="backlightRateSlider" min="0" max="1000" step="1" value="555">
         <label for="photonSizeSlider">Photon size <span class="val" id="photonSizeVal">1.0×</span></label>
-        <input type="range" id="photonSizeSlider" min="0.4" max="2.5" step="0.05" value="1">
+        <input type="range" id="photonSizeSlider" min="0" max="1000" step="1" value="547">
         <label for="photonBrightSlider">Photon brightness <span class="val" id="photonBrightVal">1.0×</span></label>
-        <input type="range" id="photonBrightSlider" min="0.3" max="2" step="0.05" value="1">
-        <div class="hint">Crank emission up and slow time down: the field fills with suspended light you can walk through. The backlight makes every region of the projected image throw its own photons — dense, and yes, heavy.</div>
+        <input type="range" id="photonBrightSlider" min="0" max="1000" step="1" value="566">
+        <div class="hint">Emission sliders are logarithmic, 0 to 40× (0 at the far left). Crank emission up and slow time down: the field fills with suspended light you can walk through. The backlight makes every region of the projected image throw its own photons — dense, and yes, heavy. Photon size runs 0.05×–12×, brightness 0.02×–20×.</div>
       </div>
 
       <div class="ctl">
@@ -646,7 +696,7 @@
         <label for="laserYaw">Laser aim — direction <span class="val" id="laserYawVal">0°</span></label>
         <input type="range" id="laserYaw" min="-180" max="180" step="1" value="0">
         <label for="laserPitch">Laser aim — tilt <span class="val" id="laserPitchVal">0°</span></label>
-        <input type="range" id="laserPitch" min="-35" max="35" step="1" value="0">
+        <input type="range" id="laserPitch" min="-89" max="89" step="1" value="0">
         <div class="hint"><b>How to drag:</b> in Eye view, aim at the laser/lamp/projector/mirror until the prompt appears, then hold <b>E</b> (or hold mouse / the touch drag button) and walk — it's carried in front of you. In God view, click-drag or touch-drag devices around the floor, and drag the laser's ring handle to aim it. (Esc first if your mouse is captured.)</div>
       </div>
 
@@ -698,7 +748,7 @@
       </div>
       <div class="ctl">
         <label for="arShutter">Shutter time (eye persistence) <span class="val" id="arShutterVal">1.8 s</span></label>
-        <input type="range" id="arShutter" min="0" max="100" step="1" value="52">
+        <input type="range" id="arShutter" min="0" max="100" step="1" value="50">
       </div>
       <div class="ctl">
         <span class="lab">Perception — raw vs source reconstruction</span>
@@ -711,13 +761,13 @@
       <div class="ctl">
         <span class="lab">Emission rates</span>
         <label for="arLampRate">Lamp emission <span class="val" id="arLampRateVal">100%</span></label>
-        <input type="range" id="arLampRate" min="0" max="3" step="0.05" value="1">
+        <input type="range" id="arLampRate" min="0" max="1000" step="1" value="555">
         <label for="arLaserRate">Laser emission <span class="val" id="arLaserRateVal">100%</span></label>
-        <input type="range" id="arLaserRate" min="0" max="3" step="0.05" value="1">
+        <input type="range" id="arLaserRate" min="0" max="1000" step="1" value="555">
         <label for="arProjRate">Projector emission <span class="val" id="arProjRateVal">100%</span></label>
-        <input type="range" id="arProjRate" min="0" max="3" step="0.05" value="1">
+        <input type="range" id="arProjRate" min="0" max="1000" step="1" value="555">
         <label for="arBacklightRate">Backlight emission <span class="val" id="arBacklightRateVal">100%</span></label>
-        <input type="range" id="arBacklightRate" min="0" max="3" step="0.05" value="1">
+        <input type="range" id="arBacklightRate" min="0" max="1000" step="1" value="555">
       </div>
       <div class="ctl">
         <label for="arMirrorYaw">Selected mirror angle <span class="val" id="arMirrorYawVal">0°</span></label>
@@ -728,10 +778,10 @@
         <label for="arQuality">Photon quality (density cap)</label>
         <select id="arQuality">
           <option value="auto" selected>Auto — scale to phone performance</option>
-          <option value="0">High — up to 8,000 photons</option>
-          <option value="1">Medium — up to 5,500 photons</option>
-          <option value="2">Low — up to 3,500 photons</option>
-          <option value="3">Minimal — up to 2,200 photons</option>
+          <option value="0">High — up to 16,000 photons</option>
+          <option value="1">Medium — up to 10,000 photons</option>
+          <option value="2">Low — up to 6,000 photons</option>
+          <option value="3">Minimal — up to 3,500 photons</option>
         </select>
         <div class="hint" id="arQualityHint">Density is capped in AR so tracking stays smooth.</div>
       </div>
@@ -770,8 +820,7 @@ window.addEventListener("error", function(e){
 var ROOM = { x: 10, z: 6, h: 4.4 };
 var SCREEN = { x: 9.62, w: 7.6, y0: 0.55, y1: 3.95 }; /* z in [-w/2, w/2] */
 var BASE_C = 6.0;              /* photon speed at c = 1x, m/s */
-var MAX_PHOTONS = 24000;       /* allocated pool; state.photonCap is the live quality cap */
-var EYE_R = 0.52;              /* eye aperture absorption radius */
+var MAX_PHOTONS = 150000;      /* allocated pool; state.photonCap is the live quality cap */
 var EYE_H = 1.62;
 
 var state = {
@@ -783,7 +832,9 @@ var state = {
   lampRate: 1, laserRate: 1, projRate: 1,
   backlight: true, backlightRate: 1,
   photonSize: 1, photonBright: 1,
-  fullRoom: false, roomDensity: 1, photonCap: 24000,
+  eyeR: 0.75,          /* eye aperture interception radius, metres */
+  retinalGain: 2.8,    /* deposit strength per absorbed photon bundle */
+  fullRoom: false, roomDensity: 1.5, photonCap: 120000,
   recon: 1, /* 0 = raw interception deposits, 1 = source-reconstructed deposits */
   approx: false, /* Approximation (image warp): separate, never blended into photons */
   selectedMirror: 0,
@@ -802,7 +853,10 @@ var mirrors = [
   { x: 4.6,  z: 3.1,  yaw: -2.2, w: 1.9, y0: 0.55, y1: 2.75, baseY: 0 },
   { x: 7.4,  z: -2.7, yaw: 2.9,  w: 1.9, y0: 0.55, y1: 2.75, baseY: 0 }
 ];
-var emitScale = 1; /* AR quality scaling multiplies every emission rate */
+var emitScale = 1;   /* combined emission multiplier (AR quality x auto-quality) */
+var arEmitScale = 1; /* AR quality scaling */
+var autoScale = 1;   /* auto-quality safeguard: 1 unless frame rate collapses */
+function refreshEmitScale(){ emitScale = arEmitScale * autoScale; }
 var wallFlash = 0;
 function effTimeScale(){ return state.frozen ? 0 : state.timeScale; }
 
@@ -877,7 +931,7 @@ function perceivedColor(wl, rgb, dx, dy, dz){
   var bx = player.vx/c, by = player.vy/c, bz = player.vz/c;
   var speedFrac = Math.min(0.95, Math.hypot(bx,by,bz));
   var gamma = 1/Math.sqrt(1-speedFrac*speedFrac);
-  var betaRel = bx*dx + by*dy + bz*dz;
+  var betaRel = clamp(bx*dx + by*dy + bz*dz, -0.95, 0.95); /* walk slider can pass 1c */
   var lambda = wl / (gamma * (1 - betaRel));
   var shifted = wavelengthRGB(lambda);
   var lum = Math.max(rgb[0],rgb[1],rgb[2])/255;
@@ -1417,65 +1471,143 @@ function emitEyePhoton(){
    and emit its color into the hemisphere. This fills the room volume so
    frozen walks and God-view Reveal still have a suspended field; the
    eye-bound stream above is what builds the coherent retinal image. */
-function emitRoomPhoton(){
+function sampleSurfacePoint(){
   var r = Math.random();
   var x,y,z,u,v,rgb;
   if (r < 0.20){ /* floor grid */
     x = (Math.random()*2-1)*(ROOM.x-0.1); z = (Math.random()*2-1)*(ROOM.z-0.1);
-    spawnSurface(x,0.03,z, 0,1,0, floorColor(x,z), 5);
+    return { x:x, y:0.03, z:z, nx:0, ny:1, nz:0, rgb:floorColor(x,z), kind:5, u:0, v:0 };
   } else if (r < 0.52){ /* walls */
     var wallPick = Math.random(); y = Math.random()*ROOM.h;
-    if (wallPick<0.3){ x=(Math.random()*2-1)*ROOM.x; spawnSurface(x,y,-ROOM.z+0.03, 0,0,1, wallColor(y,x),5); }
-    else if (wallPick<0.6){ x=(Math.random()*2-1)*ROOM.x; spawnSurface(x,y,ROOM.z-0.03, 0,0,-1, wallColor(y,x),5); }
+    if (wallPick<0.3){ x=(Math.random()*2-1)*ROOM.x;
+      return { x:x, y:y, z:-ROOM.z+0.03, nx:0, ny:0, nz:1, rgb:wallColor(y,x), kind:5, u:0, v:0 }; }
+    else if (wallPick<0.6){ x=(Math.random()*2-1)*ROOM.x;
+      return { x:x, y:y, z:ROOM.z-0.03, nx:0, ny:0, nz:-1, rgb:wallColor(y,x), kind:5, u:0, v:0 }; }
     else if (wallPick<0.8){ z=(Math.random()*2-1)*ROOM.z;
       rgb = (!ar.active && z>-4.1 && z<-0.7 && y>1.25 && y<3.15) ? boardColor(z,y) : wallColor(y,z);
-      spawnSurface(-ROOM.x+0.03,y,z, 1,0,0, rgb,5); }
-    else { z=(Math.random()*2-1)*ROOM.z; spawnSurface(ROOM.x-0.03,y,z, -1,0,0, wallColor(y,z),5); }
+      return { x:-ROOM.x+0.03, y:y, z:z, nx:1, ny:0, nz:0, rgb:rgb, kind:5, u:0, v:0 }; }
+    else { z=(Math.random()*2-1)*ROOM.z;
+      return { x:ROOM.x-0.03, y:y, z:z, nx:-1, ny:0, nz:0, rgb:wallColor(y,z), kind:5, u:0, v:0 }; }
   } else if (r < 0.62){ /* ceiling + light strips */
     x=(Math.random()*2-1)*ROOM.x; z=(Math.random()*2-1)*ROOM.z;
-    spawnSurface(x,ROOM.h-0.03,z, 0,-1,0, ceilingColor(x,z), 5);
+    return { x:x, y:ROOM.h-0.03, z:z, nx:0, ny:-1, nz:0, rgb:ceilingColor(x,z), kind:5, u:0, v:0 };
   } else if (r < 0.80){ /* the screen image itself, per region */
     u=Math.random(); v=Math.random(); rgb=samplePixel(u,v);
-    spawnSurface(SCREEN.x-0.04, lerp(SCREEN.y1,SCREEN.y0,v), lerp(-SCREEN.w/2,SCREEN.w/2,u),
-                 -1,0,0, rgb, 4, u, v);
+    return { x:SCREEN.x-0.04, y:lerp(SCREEN.y1,SCREEN.y0,v), z:lerp(-SCREEN.w/2,SCREEN.w/2,u),
+             nx:-1, ny:0, nz:0, rgb:rgb, kind:4, u:u, v:v };
   } else if (r < 0.90 && ar.active){ /* AR: no virtual benches — floor instead */
     x = (Math.random()*2-1)*(ROOM.x-0.1); z = (Math.random()*2-1)*(ROOM.z-0.1);
-    spawnSurface(x,0.03,z, 0,1,0, floorColor(x,z), 5);
+    return { x:x, y:0.03, z:z, nx:0, ny:1, nz:0, rgb:floorColor(x,z), kind:5, u:0, v:0 };
   } else if (r < 0.90){ /* benches + props */
     var bn=BENCH_POS[Math.floor(Math.random()*4)];
     x=bn[0]+(Math.random()-0.5)*3.1; z=bn[1]+(Math.random()-0.5)*0.9;
     rgb=[SURF.benchTop,SURF.propBlue,SURF.propPurple,SURF.propBook][Math.floor(Math.random()*4)];
-    spawnSurface(x,1.0,z, 0,1,0, rgb, 5);
+    return { x:x, y:1.0, z:z, nx:0, ny:1, nz:0, rgb:rgb, kind:5, u:0, v:0 };
   } else { /* devices + mirrors */
     var pick=Math.random();
     if (pick<0.3 && state.mode==="lab")
-      spawnSurface(lamp.x+(Math.random()-0.5)*0.3, lamp.baseY+lamp.h+(Math.random()-0.5)*0.3,
-                   lamp.z+(Math.random()-0.5)*0.3, Math.random()-0.5,0.4,Math.random()-0.5,
-                   SURF.lampShade, 5);
+      return { x:lamp.x+(Math.random()-0.5)*0.3, y:lamp.baseY+lamp.h+(Math.random()-0.5)*0.3,
+               z:lamp.z+(Math.random()-0.5)*0.3, nx:Math.random()-0.5, ny:0.4, nz:Math.random()-0.5,
+               rgb:SURF.lampShade, kind:5, u:0, v:0 };
     else if (pick<0.55){
       var lc=wavelengthRGB(state.laserWL);
-      spawnSurface(laser.x+(Math.random()-0.5)*0.7, laser.baseY+laser.h+(Math.random()-0.5)*0.3,
-                   laser.z+(Math.random()-0.5)*0.35, Math.random()-0.5,0.5,Math.random()-0.5,
-                   state.laserOn?lc:SURF.laserBody, 5);
+      return { x:laser.x+(Math.random()-0.5)*0.7, y:laser.baseY+laser.h+(Math.random()-0.5)*0.3,
+               z:laser.z+(Math.random()-0.5)*0.35, nx:Math.random()-0.5, ny:0.5, nz:Math.random()-0.5,
+               rgb:state.laserOn?lc:SURF.laserBody, kind:5, u:0, v:0 };
     } else if (pick<0.75 && state.mode==="proj")
-      spawnSurface(projector.x+0.6, projector.baseY+projector.h, projector.z, 1,0.1,0, SURF.lens, 5);
+      return { x:projector.x+0.6, y:projector.baseY+projector.h, z:projector.z,
+               nx:1, ny:0.1, nz:0, rgb:SURF.lens, kind:5, u:0, v:0 };
     else {
       var m=mirrors[Math.floor(Math.random()*3)];
       var tx2=-Math.sin(m.yaw), tz2=Math.cos(m.yaw), off=(Math.random()-0.5)*m.w;
       var my=lerp(m.y0,m.y1,Math.random());
-      spawnSurface(m.x+tx2*off+Math.cos(m.yaw)*0.04, m.baseY+my,
-                   m.z+tz2*off+Math.sin(m.yaw)*0.04,
-                   Math.cos(m.yaw),0,Math.sin(m.yaw),
-                   SURF.mirrorFrame, 5); /* glass itself emits nothing */
+      return { x:m.x+tx2*off+Math.cos(m.yaw)*0.04, y:m.baseY+my,
+               z:m.z+tz2*off+Math.sin(m.yaw)*0.04,
+               nx:Math.cos(m.yaw), ny:0, nz:Math.sin(m.yaw),
+               rgb:SURF.mirrorFrame, kind:5, u:0, v:0 }; /* glass itself emits nothing */
     }
   }
+}
+function emitRoomPhoton(){
+  var sp = sampleSurfacePoint();
+  spawnSurface(sp.x, sp.y, sp.z, sp.nx, sp.ny, sp.nz, sp.rgb, sp.kind, sp.u, sp.v);
+}
+/* ---- the suspended field: why frozen walks now actually paint ----
+   A real room's in-flight light is astronomically dense; the simulation
+   can only carry a sample. Flowing time maintains that sample with the
+   eye-bound stream plus an always-on ambient volume stream, but at toy
+   light speed the in-flight sample alone is too sparse to paint with:
+   walking forward swept up only a handful of photons a second, so the
+   shutter decay won and frozen mode drew almost nothing. So at the
+   moment time freezes, the field is topped up to a dense suspended
+   volume: photons sampled from every surface, scattered Lambertian,
+   placed uniformly along their flight paths through the room — the
+   steady-state field that flowing light would have filled the room
+   with, each simulated photon standing for a bundle of real ones.
+   Standing still or backing up still absorbs none of them. The top-up
+   is charged by flowing time (2.5 s of flow = full field), so flicking
+   freeze on and off cannot conjure light from nothing. */
+var fieldCharge = 1;      /* 0..1, refilled by flowing photon-time */
+var lastSeedCount = 0;
+var pendingSeed = 0;      /* seeded in per-frame chunks, no freeze-press hitch */
+function frozenFieldTarget(){
+  var densityFactor = clamp(Math.sqrt(state.roomDensity/1.5), 0.2, 1.15);
+  var target = Math.min(state.photonCap, MAX_PHOTONS) *
+    (state.fullRoom ? 0.97 : 0.95) * densityFactor;
+  return Math.floor(target);
+}
+function seedFrozenField(force){
+  var target = frozenFieldTarget();
+  var missing = target - P.count - pendingSeed;
+  if (missing <= 0) return 0;
+  var topup = force ? missing : Math.floor(missing * fieldCharge);
+  if (topup <= 0) return 0;
+  fieldCharge = force ? fieldCharge : 0;
+  pendingSeed += topup;
+  lastSeedCount = 0;
+  processSeedChunk(); /* first chunk lands immediately */
+  return topup;
+}
+function processSeedChunk(){
+  var n = Math.min(pendingSeed, 14000);
+  var seeded = 0;
+  for (var i=0;i<n;i++){
+    var sp = sampleSurfacePoint();
+    var nl = Math.hypot(sp.nx, sp.ny, sp.nz) || 1;
+    var d = diffuseDir(sp.nx/nl, sp.ny/nl, sp.nz/nl);
+    var dl = Math.hypot(d[0], d[1], d[2]) || 1;
+    var dx = d[0]/dl, dy = d[1]/dl, dz = d[2]/dl;
+    /* distance to the room shell along this flight path */
+    var tMax = Infinity, tt;
+    if (dx > 1e-9){ tt = (ROOM.x-0.05-sp.x)/dx; if (tt < tMax) tMax = tt; }
+    else if (dx < -1e-9){ tt = (-ROOM.x+0.05-sp.x)/dx; if (tt < tMax) tMax = tt; }
+    if (dy > 1e-9){ tt = (ROOM.h-0.05-sp.y)/dy; if (tt < tMax) tMax = tt; }
+    else if (dy < -1e-9){ tt = (0.05-sp.y)/dy; if (tt < tMax) tMax = tt; }
+    if (dz > 1e-9){ tt = (ROOM.z-0.05-sp.z)/dz; if (tt < tMax) tMax = tt; }
+    else if (dz < -1e-9){ tt = (-ROOM.z+0.05-sp.z)/dz; if (tt < tMax) tMax = tt; }
+    if (!(tMax > 0.05)) continue;
+    var t = tMax * Math.pow(Math.random(), 0.85); /* uniform in flight time */
+    var px = sp.x+dx*t, py = sp.y+dy*t, pz = sp.z+dz*t;
+    var jit = 0.9 + Math.random()*0.2;
+    var rgb = [Math.min(255,sp.rgb[0]*jit), Math.min(255,sp.rgb[1]*jit),
+               Math.min(255,sp.rgb[2]*jit)];
+    var idx = spawn(px, py, pz, dx, dy, dz,
+                    estimateWavelength(rgb[0],rgb[1],rgb[2]), rgb, sp.kind, sp.u, sp.v);
+    if (idx < 0) break;
+    P.ox[idx]=sp.x; P.oy[idx]=sp.y; P.oz[idx]=sp.z; /* source it left */
+    P.die[idx] = 2.6 + Math.random()*1.2; /* survives a while after unfreeze */
+    seeded++;
+  }
+  pendingSeed -= n;
+  lastSeedCount += seeded;
+  return seeded;
 }
 function laserDir(){
   var cp = Math.cos(laser.pitch);
   return { x: Math.cos(laser.yaw)*cp, y: Math.sin(laser.pitch), z: Math.sin(laser.yaw)*cp };
 }
 function emit(dt){
-  if (state.frozen) return;
+  if (state.frozen || dt <= 0) return;
   var i, n;
   /* THE EYE MODEL, always on — normal flowing vision first. Every surface
      scatters light diffusely; of the photons leaving a surface point, we
@@ -1491,18 +1623,33 @@ function emit(dt){
      nothing and the retina decays to black. Full Photon Room turns the
      stream denser and adds an ambient volume field on top. */
   var aimRate = state.fullRoom
-    ? (ar.active ? 7000 : 18000)*state.roomDensity
-    : (ar.active ? 4500 : 20000);
+    ? (ar.active ? 5000 : 6000)*state.roomDensity
+    : (ar.active ? 3000 : 6000);
   emitAcc.aim += dt*aimRate*emitScale;
   n = Math.floor(emitAcc.aim); emitAcc.aim -= n;
   for (i=0;i<n;i++) emitEyePhoton();
-  if (state.fullRoom){
-    emitAcc.room += dt*1400*state.roomDensity*emitScale;
-    n = Math.floor(emitAcc.room); emitAcc.room -= n;
-    for (i=0;i<n;i++) emitRoomPhoton();
+  /* THE FIELD: full diffuse hemisphere emission from every surface, in
+     all directions — lamp omnidirectional, beams, projector out and
+     reflected, screen backlight, walls/floor/ceiling/benches scattering
+     Lambertian into the whole room volume. This is the main photon
+     population by far; the eye absorbs whichever ones actually reach
+     it. (The eye-bound stream above is only a minor supplement so the
+     flowing image stays coherent at toy light speed — it is a small
+     fraction of the field, not the field.) Full Photon Room turns the
+     ambient flood way up. A cap reserve keeps ambient from starving
+     the device beams and the supplement. */
+  var ambientRate = state.fullRoom
+    ? (ar.active ? 9000 : 45000)*state.roomDensity
+    : (ar.active ? 6000 : 32000);
+  emitAcc.room += dt*ambientRate*emitScale;
+  n = Math.floor(emitAcc.room); emitAcc.room -= n;
+  var ambientCeiling = Math.min(MAX_PHOTONS, state.photonCap) * 0.86;
+  for (i=0;i<n;i++){
+    if (P.count >= ambientCeiling) break;
+    emitRoomPhoton();
   }
   if (state.mode==="lab" && state.lampOn){
-    emitAcc.lamp += dt*850*state.lampRate*emitScale; n = Math.floor(emitAcc.lamp); emitAcc.lamp -= n;
+    emitAcc.lamp += dt*1600*state.lampRate*emitScale; n = Math.floor(emitAcc.lamp); emitAcc.lamp -= n;
     for (i=0;i<n;i++){
       /* lampshade bias: mostly outward around eye height, some up/down */
       var a = Math.random()*2*Math.PI;
@@ -1515,7 +1662,7 @@ function emit(dt){
     }
   }
   if (state.laserOn){
-    emitAcc.laser += dt*240*state.laserRate*emitScale; n = Math.floor(emitAcc.laser); emitAcc.laser -= n;
+    emitAcc.laser += dt*650*state.laserRate*emitScale; n = Math.floor(emitAcc.laser); emitAcc.laser -= n;
     var d = laserDir();
     for (i=0;i<n;i++){
       var jx = (Math.random()-0.5)*0.012, jy = (Math.random()-0.5)*0.012, jz = (Math.random()-0.5)*0.012;
@@ -1526,7 +1673,7 @@ function emit(dt){
     }
   }
   if (state.mode==="proj"){
-    emitAcc.proj += dt*1350*state.projRate*emitScale; n = Math.floor(emitAcc.proj); emitAcc.proj -= n;
+    emitAcc.proj += dt*2800*state.projRate*emitScale; n = Math.floor(emitAcc.proj); emitAcc.proj -= n;
     for (i=0;i<n;i++){
       var u=0, v=0, rgb=[0,0,0], tries=0;
       do {
@@ -1547,7 +1694,7 @@ function emit(dt){
   if (state.backlight && state.backlightRate>0){
     /* in Full Photon Room the screen already emits via the eye-bound stream;
        keep a thinner backlight flood so the cap serves the whole room */
-    var backRate = (state.mode==="proj" ? 2100 : 900) * state.backlightRate * emitScale *
+    var backRate = (state.mode==="proj" ? 4200 : 1800) * state.backlightRate * emitScale *
       (state.fullRoom ? 0.4 : 1);
     emitAcc.back += dt*backRate; n = Math.floor(emitAcc.back); emitAcc.back -= n;
     for (i=0;i<n;i++){
@@ -1561,15 +1708,15 @@ function emit(dt){
 }
 
 function stepPhotons(dt){
-  if (state.frozen) return;
+  if (state.frozen || dt <= 0) return;
   var sp = photonSpeed();
   wallFlash = Math.max(0, wallFlash - dt*2.4);
   for (var i=P.count-1;i>=0;i--){
     P.age[i] += dt;
     var maxAge = P.die[i] > 0 ? P.die[i]
       : (P.kind[i]===2||P.kind[i]===3) ? 8
-      : P.kind[i]===4 ? 2.4 : P.kind[i]===5 ? 2.0
-      : P.kind[i]===0 ? 2.6 : 3.2;
+      : P.kind[i]===4 ? 3.0 : P.kind[i]===5 ? 3.2
+      : P.kind[i]===0 ? 3.4 : 4.0;
     if (P.age[i] > maxAge){ killPhoton(i); continue; }
     var nx = P.x[i] + P.dx[i]*sp*dt;
     var ny = P.y[i] + P.dy[i]*sp*dt;
@@ -1734,7 +1881,7 @@ function depositPhoton(rgb, bf, br, bu, radiusCells, weight){
    rounding stops destination-out at ~1/(2*alpha) opacity, which is why
    the fade never finished.) Short shutter: a laser is a moving pointer
    dot. Long shutter: trails linger, frozen image holds. */
-var SHUTTER_MIN = 0.04, SHUTTER_MAX = 60;
+var SHUTTER_MIN = 0.005, SHUTTER_MAX = 600;
 function shutterFromSlider(v){
   return SHUTTER_MIN * Math.pow(SHUTTER_MAX/SHUTTER_MIN, v/100);
 }
@@ -1745,7 +1892,8 @@ function shutterLabel(tau){
   var base = tau < 0.1 ? Math.round(tau*1000) + " ms"
            : tau < 1 ? tau.toFixed(2) + " s"
            : tau < 10 ? tau.toFixed(1) + " s"
-           : Math.round(tau) + " s";
+           : tau < 90 ? Math.round(tau) + " s"
+           : (tau/60).toFixed(1) + " min";
   if (tau < 0.3) base += " · pointer";
   else if (tau > 8) base += " · long exposure";
   return base;
@@ -1762,12 +1910,12 @@ function shutterLabel(tau){
    purely from photon density. Raw mode deposits at the raw interception
    bearing with fat kernels — confetti, no coherent image. */
 var retinaCanvas = $("retinaCanvas"), rtctx = retinaCanvas.getContext("2d");
+var coarsePointer = !!(window.matchMedia && window.matchMedia("(pointer:coarse)").matches);
 var RB = { w: 0, h: 0, data: null, img: null, off: null };
 var AB = { data: null }; /* approximation buffer, same dims as RB */
 function ensureRetinaBuffer(){
   var aspect = (eyeCanvas.width||1280)/Math.max(1, eyeCanvas.height||800);
-  var coarse = window.matchMedia && window.matchMedia("(pointer:coarse)").matches;
-  var rh = coarse ? 176 : 240, rw = clamp(Math.round(rh*aspect), 240, 420);
+  var rh = coarsePointer ? 220 : 264, rw = clamp(Math.round(rh*aspect), 280, 480);
   if (RB.w === rw && RB.h === rh && RB.data) return;
   var old = RB.data, ow = RB.w, oh = RB.h;
   RB.w = rw; RB.h = rh;
@@ -1811,15 +1959,22 @@ function clearRetinaBuffer(){
 /* shutter decay in float, with a hard snap to zero: after ~3 taus the
    image is at most a few display levels, and it always reaches exactly
    black — no alpha-rounding stall, no floor, no residual. */
-function decayBuffer(data, dt){
+function decayBuffer(data, dt, tauScale){
   if (!data || dt <= 0) return;
-  var decay = Math.exp(-dt/state.shutter);
+  var decay = Math.exp(-dt/(state.shutter*(tauScale||1)));
   for (var i=0;i<data.length;i++){
     var v = data[i]*decay;
     data[i] = v < 2.5 ? 0 : v; /* snap: true black, no residual */
   }
 }
-function decayRetina(dt){ decayBuffer(RB.data, dt); }
+function decayRetina(dt){
+  /* while you are actively walking forward through frozen light, the
+     image you are painting persists longer so it can build up; the
+     moment you stop or back up, plain shutter decay resumes and it
+     fades to true black over the shutter time as always */
+  var painting = effTimeScale()===0 && backwardComp() > 0.25;
+  decayBuffer(RB.data, dt, painting ? 4 : 1);
+}
 function fadeEye(dt){ decayRetina(dt); }
 function updateRetina(dt){
   ensureRetinaBuffer();
@@ -2042,6 +2197,7 @@ function drawRoomBox(){
 
 /* ============================== absorption ============================== */
 var lastPhotonAt = 0;
+var absorbDrawCounter = 0;
 function absorb(i, forward, rightC, upC, dist){
   var rgb = [P.r[i], P.g[i], P.b[i]];
   var pc = perceivedColor(P.wl[i], rgb, P.dx[i], P.dy[i], P.dz[i]);
@@ -2094,22 +2250,41 @@ function absorb(i, forward, rightC, upC, dist){
   ensureRetinaBuffer();
   var focalCells = eyeFocal(RB.w, RB.h);
   var rawR = RB.h * (kind===1 ? 0.016 : 0.026) * state.photonSize *
-             (1.15 - clamp(dist,0,EYE_R)/EYE_R*0.35);
+             (1.15 - clamp(dist,0,state.eyeR)/state.eyeR*0.35);
   var reconR;
   if (P.aim[i])
-    reconR = RB.h * 0.011 * state.photonSize *
-             clamp(1/Math.sqrt(Math.max(0.05,state.roomDensity)), 0.55, 1.9);
+    reconR = RB.h * 0.013 * state.photonSize *
+             clamp(1/Math.sqrt(Math.max(0.05,state.roomDensity)), 0.4, 2.2);
   else {
-    var patch = kind===1 ? 0.045 : kind===0 ? 0.09 : kind===2 ? 0.10 : 0.13;
+    var patch = kind===1 ? 0.045 : kind===0 ? 0.09 : kind===2 ? 0.10 : 0.17;
     reconR = clamp(focalCells*patch/Math.max(od,0.3),
-                   RB.h*0.005, RB.h*0.055) * state.photonSize;
+                   RB.h*0.005, RB.h*0.07) * state.photonSize;
   }
   var radiusCells = lerp(rawR, reconR, recon);
-  var weight = (kind===1 ? 0.95 : 0.6) * state.photonBright * alphaScale *
-               lerp(0.55, 1, recon);
+  /* frozen interception: each suspended photon you walk into is a bundle
+     representing far more real flux than one flowing sample, so it paints
+     a bigger, stronger splat — this, plus the dense suspended field, is
+     what makes a frozen forward walk build a substantial image instead
+     of a few fading specks */
+  var frozenIntercept = effTimeScale() === 0;
+  if (frozenIntercept) radiusCells *= 2.3;
+  radiusCells = Math.min(radiusCells, RB.h*0.09);
+  var weight = (kind===1 ? 0.95 : 0.6) * state.photonBright * state.retinalGain *
+               alphaScale * lerp(0.55, 1, recon) * (frozenIntercept ? 2.2 : 1);
   depositPhoton(pc.rgb, bf, br, bu, radiusCells, clamp(weight, 0, 1));
   lastAbsorbAt = performance.now(); stripCleared = false;
 
+  /* retina strip + perceived canvas: drawn for a sample of absorptions
+     (every 12th) — at tens of thousands of photons a second, drawing
+     every tick would cost more than the simulation; deposits above are
+     still per-photon, so the perceived image loses nothing */
+  absorbDrawCounter++;
+  if (absorbDrawCounter % 12 !== 0 && kind !== 1){
+    state.absorbed++;
+    var radialSkip = (P.dx[i]*(P.x[i]-player.x) + P.dy[i]*(P.y[i]-player.y) + P.dz[i]*(P.z[i]-player.z)) / Math.max(dist,0.01);
+    if (radialSkip > 0.3) state.impossible++;
+    return;
+  }
   /* retina strip: azimuth across, elevation up/down, arrow = travel direction */
   var azimuth = Math.atan2(br, bf);
   var elevation = Math.atan2(bu, Math.hypot(bf, br));
@@ -2181,7 +2356,7 @@ function checkAbsorption(){
   /* The frozen rules: standing still absorbs nothing new (image holds);
      walking backwards absorbs nothing (back of your head intercepts, iris doesn't).
      They apply whenever time is fully stopped, by freeze or by time scale 0. */
-  if (effTimeScale()===0 && (playerSpeed() < 0.08 || backwardComp() < -0.25)) return;
+  if (effTimeScale()===0 && (playerSpeed() < 0.08 || backwardComp() < -0.04)) return;
   var g = gazeVec(), r = rightVec();
   var up = { x: r.y*g.z - r.z*g.y, y: r.z*g.x - r.x*g.z, z: r.x*g.y - r.y*g.x };
   /* photons effectively move at c × time scale, so in slowed time you really
@@ -2190,7 +2365,7 @@ function checkAbsorption(){
   for (var i=P.count-1;i>=0;i--){
     var relX = P.x[i]-player.x, relY = P.y[i]-player.y, relZ = P.z[i]-player.z;
     var d2 = relX*relX + relY*relY + relZ*relZ;
-    if (d2 > EYE_R*EYE_R) continue;
+    if (d2 > state.eyeR*state.eyeR) continue;
     var dist = Math.sqrt(d2) || 0.01;
     var forward = relX*g.x + relY*g.y + relZ*g.z;
     /* front-facing aperture only: photons behind your gaze plane never enter the iris */
@@ -2692,15 +2867,28 @@ function syncDevices(){
   /* Full Photon Room's eye-bound stream converges on the camera; render it
      finer/dimmer so God view stays a readable room, not photon snow */
   photonPoints.material.size =
-    (state.reveal ? 0.10 : state.fullRoom ? 0.042 : 0.072) * state.photonSize;
+    (state.reveal ? 0.055 : state.fullRoom ? 0.042 : 0.06) * state.photonSize;
   photonPoints.material.opacity = state.fullRoom && !state.reveal ? 0.5 : 0.95;
-  haloPoints.material.size = 0.24 * state.photonSize;
+  haloPoints.material.size = 0.13 * state.photonSize;
   arrowLines.material.opacity = state.reveal ? 0.9 : 0.5;
   streakLines.material.opacity = state.reveal ? 0.5 : state.fullRoom ? 0.12 : 0.28;
 }
 
+var photonBufferSig = "";
 function updatePhotonBuffers(){
   var n = P.count, i;
+  /* frozen + static: buffers don't change frame to frame, don't rewrite
+     100k+ photons' worth of attributes every frame */
+  var sig = n + "|" + state.reveal + "|" + state.arrows + "|" +
+    state.photonSize + "|" + state.photonBright + "|" +
+    player.x.toFixed(3) + "," + player.y.toFixed(3) + "," + player.z.toFixed(3);
+  if (effTimeScale() === 0 && sig === photonBufferSig) return;
+  photonBufferSig = sig;
+  /* arrows/halo are decoration: stride them at huge counts so Reveal
+     stays fluid even at 100k+ photons (points+streaks always draw all) */
+  var arrowStride = Math.max(1, Math.ceil(n/20000));
+  var haloStride = Math.max(1, Math.ceil(n/20000));
+  var arrowCount = 0, haloCount = 0;
   var pos = photonGeo.attributes.position.array;
   var col = photonGeo.attributes.color.array;
   var hpos = haloGeo.attributes.position.array;
@@ -2725,17 +2913,18 @@ function updatePhotonBuffers(){
     var o3=i*3;
     pos[o3]=x; pos[o3+1]=y; pos[o3+2]=z;
     col[o3]=r; col[o3+1]=g; col[o3+2]=b;
-    if (state.reveal){
-      hpos[o3]=x; hpos[o3+1]=y; hpos[o3+2]=z;
-      hcol[o3]=r; hcol[o3+1]=g; hcol[o3+2]=b;
+    if (state.reveal && i % haloStride === 0){
+      var ho3 = haloCount*3; haloCount++;
+      hpos[ho3]=x; hpos[ho3+1]=y; hpos[ho3+2]=z;
+      hcol[ho3]=r; hcol[ho3+1]=g; hcol[ho3+2]=b;
     }
     var o6=i*6;
     spos[o6]=x-P.dx[i]*tail; spos[o6+1]=y-P.dy[i]*tail; spos[o6+2]=z-P.dz[i]*tail;
     spos[o6+3]=x+P.dx[i]*0.05; spos[o6+4]=y+P.dy[i]*0.05; spos[o6+5]=z+P.dz[i]*0.05;
     scol[o6]=r*0.15; scol[o6+1]=g*0.15; scol[o6+2]=b*0.15;
     scol[o6+3]=r; scol[o6+4]=g; scol[o6+5]=b;
-    if (showArrows){
-      var o12=i*12;
+    if (showArrows && i % arrowStride === 0){
+      var o12=arrowCount*12; arrowCount++;
       var tx=x+P.dx[i]*head, ty=y+P.dy[i]*head, tz=z+P.dz[i]*head;
       /* two barbs using a stable perpendicular */
       var px = -P.dz[i], pz = P.dx[i];
@@ -2756,7 +2945,7 @@ function updatePhotonBuffers(){
   photonGeo.setDrawRange(0,n);
   photonGeo.attributes.position.needsUpdate = true;
   photonGeo.attributes.color.needsUpdate = true;
-  haloGeo.setDrawRange(0, state.reveal ? n : 0);
+  haloGeo.setDrawRange(0, state.reveal ? haloCount : 0);
   if (state.reveal){
     haloGeo.attributes.position.needsUpdate = true;
     haloGeo.attributes.color.needsUpdate = true;
@@ -2765,7 +2954,7 @@ function updatePhotonBuffers(){
   streakGeo.attributes.position.needsUpdate = true;
   streakGeo.attributes.color.needsUpdate = true;
   arrowLines.visible = showArrows;
-  arrowGeo.setDrawRange(0, showArrows ? n*4 : 0);
+  arrowGeo.setDrawRange(0, showArrows ? arrowCount*4 : 0);
   if (showArrows){
     arrowGeo.attributes.position.needsUpdate = true;
     arrowGeo.attributes.color.needsUpdate = true;
@@ -3110,7 +3299,14 @@ function updateHUD(){
   $("chipRoom").innerHTML = "full photon room <b>on · " +
     Math.round(state.recon*100) + "% recon</b>";
   $("chipC").innerHTML = "c <b>" + state.cMult.toFixed(2) + "×</b>";
-  $("chipWalk").innerHTML = "walk <b>" + state.beta.toFixed(2) + "c</b>";
+  $("chipWalk").innerHTML = "walk <b>" + state.beta.toFixed(2) + "c" +
+    (state.beta > 1 ? " · FTL" : "") + "</b>";
+  $("chipEyeModel").innerHTML = "eye model <b>" +
+    (state.approx ? "≈ approximation warp" : "honest photons") + "</b>";
+  $("chipQuality").hidden = autoQuality.level === 0;
+  if (autoQuality.level > 0)
+    $("chipQuality").innerHTML = "auto-quality <b>emission " +
+      Math.round(autoScale*100) + "% (frame-rate safeguard)</b>";
   $("chipShutter").innerHTML = "shutter <b>" + shutterLabel(state.shutter) + "</b>";
   $("chipDoppler").innerHTML = "doppler <b>" + (state.doppler ? "on" : "off") + "</b>";
   $("chipArrows").innerHTML = "arrows <b>" + ((state.arrows||state.reveal) ? "on" : "off") + "</b>";
@@ -3227,11 +3423,11 @@ wireToggle("backlightToggle", function(){return state.backlight;}, function(v){ 
 /* ---- time scale: log slider 0 (freeze) .. 0.01x .. 1x ---- */
 function timeScaleFromSlider(v){
   if (v<=0) return 0;
-  return 0.01 * Math.pow(100, v/100);
+  return 0.001 * Math.pow(8000, v/100); /* 0 freeze .. 0.001x .. 8x, log */
 }
 function sliderFromTimeScale(ts){
   if (ts<=0) return 0;
-  return Math.round(100 * Math.log(ts/0.01) / Math.log(100));
+  return clamp(Math.round(100 * Math.log(ts/0.001) / Math.log(8000)), 1, 100);
 }
 function timeScaleLabel(ts){
   if (ts===0) return "0 · frozen";
@@ -3239,7 +3435,7 @@ function timeScaleLabel(ts){
   return ts.toFixed(2) + "×";
 }
 function setTimeScale(ts){
-  state.timeScale = clamp(ts, 0, 1);
+  state.timeScale = clamp(ts, 0, 8);
   $("timeScaleSlider").value = sliderFromTimeScale(state.timeScale);
   $("timeScaleVal").textContent = timeScaleLabel(state.timeScale);
   Array.prototype.forEach.call($("timePresets").children, function(b){
@@ -3258,26 +3454,63 @@ Array.prototype.forEach.call($("timePresets").children, function(b){
   });
 });
 
-/* ---- emission + photon appearance sliders ---- */
-function wireRate(id, valId, set, fmt){
+/* ---- emission + photon appearance sliders ----
+   Almost nothing is capped anymore: every range is logarithmic and runs
+   far past sensible in both directions. Sliders are 0..1000 positions
+   mapped through log space; emission sliders have a true 0 at far left. */
+function logFromSlider(v, min, max){ return min * Math.pow(max/min, v/1000); }
+function sliderForLog(val, min, max){
+  return clamp(Math.round(1000 * Math.log(val/min) / Math.log(max/min)), 0, 1000);
+}
+function rateFromSlider(v){ return v<=0 ? 0 : 0.01 * Math.pow(4000, v/1000); } /* 0 .. 40x */
+function sliderForRate(r){
+  return r<=0 ? 0 : clamp(Math.round(1000 * Math.log(r/0.01) / Math.log(4000)), 0, 1000);
+}
+var pct = function(v){
+  if (v<=0) return "0% (off)";
+  if (v<0.1) return (Math.round(v*1000)/10) + "%";
+  return Math.round(v*100) + "%";
+};
+var mult = function(v){
+  if (v<0.1) return v.toFixed(3).replace(/0$/,"") + "×";
+  if (v>=10) return v.toFixed(1) + "×";
+  return v.toFixed(2).replace(/0$/,"") + "×";
+};
+function wireLog(id, valId, min, max, set, fmt, onChange){
   $(id).addEventListener("input", function(e){
-    var v = parseFloat(e.target.value);
+    var v = logFromSlider(parseFloat(e.target.value), min, max);
     set(v);
     $(valId).textContent = fmt(v);
+    if (onChange) onChange(v);
   });
 }
-var pct = function(v){ return Math.round(v*100) + "%"; };
-var mult = function(v){ return v.toFixed(2).replace(/0$/,"") + "×"; };
-wireRate("lampRateSlider","lampRateVal",function(v){state.lampRate=v;},pct);
-wireRate("laserRateSlider","laserRateVal",function(v){state.laserRate=v;},pct);
-wireRate("projRateSlider","projRateVal",function(v){state.projRate=v;},pct);
-wireRate("backlightRateSlider","backlightRateVal",function(v){state.backlightRate=v;},pct);
-wireRate("photonSizeSlider","photonSizeVal",function(v){state.photonSize=v;},mult);
-wireRate("photonBrightSlider","photonBrightVal",function(v){state.photonBright=v;},mult);
-wireRate("roomDensitySlider","roomDensityVal",function(v){state.roomDensity=v;},mult);
-$("capSlider").addEventListener("input", function(e){
-  state.photonCap = parseInt(e.target.value,10);
+function wireRateLog(id, valId, set){
+  $(id).addEventListener("input", function(e){
+    var v = rateFromSlider(parseFloat(e.target.value));
+    set(v);
+    $(valId).textContent = pct(v);
+  });
+}
+wireRateLog("lampRateSlider","lampRateVal",function(v){state.lampRate=v;});
+wireRateLog("laserRateSlider","laserRateVal",function(v){state.laserRate=v;});
+wireRateLog("projRateSlider","projRateVal",function(v){state.projRate=v;});
+wireRateLog("backlightRateSlider","backlightRateVal",function(v){state.backlightRate=v;});
+wireLog("photonSizeSlider","photonSizeVal",0.05,12,function(v){state.photonSize=v;},mult);
+wireLog("photonBrightSlider","photonBrightVal",0.02,20,function(v){state.photonBright=v;},mult);
+wireLog("roomDensitySlider","roomDensityVal",0.02,30,function(v){state.roomDensity=v;},mult,
+  function(){ if (effTimeScale()===0) seedFrozenField(true); });
+wireLog("apertureSlider","apertureVal",0.05,2.5,function(v){state.eyeR=v;},
+  function(v){ return v.toFixed(2) + " m"; });
+wireLog("gainSlider","gainVal",0.05,30,function(v){state.retinalGain=v;},mult);
+function syncCapUI(){
+  $("capSlider").value = sliderForLog(state.photonCap, 1000, 150000);
   $("capVal").textContent = state.photonCap.toLocaleString();
+}
+$("capSlider").addEventListener("input", function(e){
+  var v = logFromSlider(parseFloat(e.target.value), 1000, 150000);
+  state.photonCap = Math.max(1000, Math.round(v/500)*500);
+  $("capVal").textContent = state.photonCap.toLocaleString();
+  if (effTimeScale()===0) seedFrozenField(true); /* raised cap while frozen: fill it */
 });
 
 /* ---- mirrors ---- */
@@ -3330,7 +3563,8 @@ Array.prototype.forEach.call($("reconPresets").children, function(b){
 /* ---- eye model: honest photons vs approximation (image warp) ---- */
 function setApprox(v){
   state.approx = !!v;
-  Array.prototype.forEach.call($("eyeModelPresets").children, function(b){
+  document.body.classList.toggle("approx", state.approx);
+  Array.prototype.forEach.call(document.querySelectorAll("[data-model]"), function(b){
     b.setAttribute("aria-pressed",
       String((b.getAttribute("data-model")==="approx") === state.approx));
   });
@@ -3338,7 +3572,7 @@ function setApprox(v){
   captionCache = "";
   updateHUD();
 }
-Array.prototype.forEach.call($("eyeModelPresets").children, function(b){
+Array.prototype.forEach.call(document.querySelectorAll("[data-model]"), function(b){
   b.addEventListener("click", function(){
     setApprox(b.getAttribute("data-model")==="approx"); b.blur();
   });
@@ -3352,10 +3586,9 @@ $("fullRoomBtn").addEventListener("click", function(){
     ? "✦ Full Photon Room mode — ON (heavy!)"
     : "✦ Full Photon Room mode — off";
   if (state.fullRoom){
-    if (state.photonCap < 24000){
-      state.photonCap = 24000;
-      $("capSlider").value = 24000;
-      $("capVal").textContent = "24,000";
+    if (state.photonCap < 120000){
+      state.photonCap = 120000;
+      syncCapUI();
     }
     /* reconstructed perception is what makes the room cohere into objects;
        at 100% Eye view is a pointillist version of God view, same pose */
@@ -3363,7 +3596,7 @@ $("fullRoomBtn").addEventListener("click", function(){
     setView("eye");
     /* fill the eye-bound stream now so the room is already there when you
        look (skipped while frozen — standing still must stay dark) */
-    if (effTimeScale() > 0) prewarm(2.2);
+    if (effTimeScale() > 0) prewarm(1.4);
   }
   this.blur(); updateHUD();
 });
@@ -3381,13 +3614,14 @@ $("shutterSlider").addEventListener("input", function(e){
 });
 
 $("cSlider").addEventListener("input", function(e){
-  state.cMult = parseFloat(e.target.value);
-  $("cVal").textContent = "c = " + state.cMult.toFixed(2) + "×";
+  state.cMult = logFromSlider(parseFloat(e.target.value), 0.02, 20);
+  $("cVal").textContent = "c = " + mult(state.cMult);
   updateHUD();
 });
 $("walkSlider").addEventListener("input", function(e){
-  state.beta = parseFloat(e.target.value);
-  $("walkVal").textContent = state.beta.toFixed(2) + " c";
+  state.beta = logFromSlider(parseFloat(e.target.value), 0.005, 2.5);
+  $("walkVal").textContent = state.beta.toFixed(2) + " c" +
+    (state.beta > 1 ? " · faster than light (cheat)" : "");
   updateHUD();
 });
 function syncLaserSliders(){
@@ -3441,7 +3675,7 @@ function setMode(mode){
     if (mode==="proj"){ player.x = -0.5; player.z = 2.9; player.yaw = 0.12; }
     else { player.x = -3.5; player.z = 2.8; player.yaw = -0.55; }
   }
-  prewarm(ar.active ? 0.8 : 1.8);
+  prewarm(ar.active ? 0.8 : 1.0);
   syncArBar();
   updateHUD();
 }
@@ -3512,7 +3746,7 @@ function updateCaption(){
           : playerSpeed() < 0.08
             ? "<b>≈ Approximation (image warp):</b> frozen and still — the warped image fades over your shutter time (" + shutterLabel(state.shutter) + ") to true black."
             : "<b>≈ Approximation (image warp):</b> frozen, moving — your motion through the field paints/warps the image approximately. Switch to Honest photons for the real interception model.")
-      : "<b>≈ Approximation (image warp):</b> rendered scene warped through the lens mapping — a comparison/performance mode, <b>not</b> simulated photons. Honest photons (Settings → Eye model) is the reference.";
+      : "<b>≈ Approximation (image warp):</b> rendered scene warped through the lens mapping — a comparison/performance mode, <b>not</b> simulated photons. Honest photons (Eye model switch under the stage) is the reference.";
     if (html !== captionCache){ captionCache = html; $("caption").innerHTML = html; }
     return;
   }
@@ -3583,6 +3817,33 @@ function resizeStage(){
 }
 
 var lastT = performance.now(), hudTimer = 0, shownAbsorbed = -1;
+var prevEff = 1;
+/* Auto-quality safeguard: emission only ever steps down under sustained
+   frame-rate collapse (EMA worse than ~29 fps for 2.5 s straight) and
+   steps back up after 6 s of smooth frames. No preemptive caps: the
+   defaults and slider maximums stay as high as you set them. */
+var autoQuality = { level: 0, ema: 16, collapse: 0, recover: 0 };
+var AUTO_SCALES = [1, 0.6, 0.35, 0.18];
+function applyAutoQuality(){
+  autoScale = AUTO_SCALES[autoQuality.level];
+  refreshEmitScale();
+  updateHUD();
+}
+function updateAutoQuality(rawDt){
+  if (ar.active || rawDt <= 0 || rawDt > 0.25) return; /* AR has its own scaler */
+  autoQuality.ema = autoQuality.ema*0.95 + Math.min(rawDt*1000, 100)*0.05;
+  if (autoQuality.ema > 34){ autoQuality.collapse += rawDt; autoQuality.recover = 0; }
+  else if (autoQuality.ema < 14){ autoQuality.recover += rawDt; autoQuality.collapse = 0; }
+  else {
+    autoQuality.collapse = Math.max(0, autoQuality.collapse - rawDt);
+    autoQuality.recover = 0;
+  }
+  if (autoQuality.collapse > 2.5 && autoQuality.level < AUTO_SCALES.length-1){
+    autoQuality.level++; autoQuality.collapse = 0; applyAutoQuality();
+  } else if (autoQuality.recover > 6 && autoQuality.level > 0){
+    autoQuality.level--; autoQuality.recover = 0; applyAutoQuality();
+  }
+}
 function frame(now, xrFrame){
   if (!renderer) requestAnimationFrame(frame);
   try {
@@ -3594,10 +3855,26 @@ function frame(now, xrFrame){
       updateArPose(xrFrame, clamp(rawDt, 0.001, 0.25));
       updateArQuality(rawDt);
     }
-    /* photons live on scaled time; the player always lives on real time */
-    var pdt = dt * effTimeScale();
-    emit(pdt);
-    stepPhotons(pdt);
+    updateAutoQuality(rawDt);
+    /* the moment time freezes, top the suspended field up to full density
+       (charged by prior flowing time) so a forward walk has light to eat */
+    var eff = effTimeScale();
+    if (prevEff > 0 && eff === 0) seedFrozenField(false);
+    if (eff === 0 && pendingSeed > 0) processSeedChunk();
+    if (eff > 0){
+      pendingSeed = 0; /* unfroze mid-seed: normal emission refills instead */
+      fieldCharge = Math.min(1, fieldCharge + eff*dt/2.5);
+    }
+    prevEff = eff;
+    /* photons live on scaled time; the player always lives on real time.
+       Substep when photons would travel far in one frame (fast c or
+       time scale > 1) so they don't tunnel through mirrors/screen. */
+    var pdt = dt * eff;
+    var nSub = clamp(Math.ceil(photonSpeed()*pdt/0.4), 1, 12);
+    for (var sub=0; sub<nSub; sub++){
+      emit(pdt/nSub);
+      stepPhotons(pdt/nSub);
+    }
     if (!ar.active){
       movePlayer(dt);
       updateGrab();
@@ -3638,10 +3915,10 @@ function frame(now, xrFrame){
 var AR_ROOM = { x: 3.1, z: 2.7, h: 2.9 };
 var AR_SCREEN = { x: 2.75, w: 3.9, y0: 0.45, y1: 2.5 };
 var AR_QUALITY = [
-  { label: "High",    cap: 8000, emit: 1.00, fb: 1.00 },
-  { label: "Medium",  cap: 5500, emit: 0.75, fb: 0.90 },
-  { label: "Low",     cap: 3500, emit: 0.50, fb: 0.80 },
-  { label: "Minimal", cap: 2200, emit: 0.35, fb: 0.65 }
+  { label: "High",    cap: 16000, emit: 1.00, fb: 1.00 },
+  { label: "Medium",  cap: 10000, emit: 0.75, fb: 0.90 },
+  { label: "Low",     cap: 6000,  emit: 0.50, fb: 0.80 },
+  { label: "Minimal", cap: 3500,  emit: 0.35, fb: 0.65 }
 ];
 var ar = {
   active: false, starting: false, supported: false, session: null,
@@ -3713,14 +3990,13 @@ function restoreArLayout(){
   });
   laser.pitch = ar.saved.laserPitch;
   state.photonCap = ar.saved.photonCap;
-  $("capSlider").value = state.photonCap;
-  $("capVal").textContent = state.photonCap.toLocaleString();
+  syncCapUI();
   ar.saved = null;
   shellObjects.forEach(function(o){ o.visible = true; });
   scene.background = new THREE.Color(0x070b14);
   renderer.setClearAlpha(1);
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio||1));
-  emitScale = 1;
+  arEmitScale = 1; refreshEmitScale();
   if (worldGroup){
     worldGroup.position.set(0,0,0); worldGroup.rotation.y = 0;
     worldGroup.updateMatrixWorld(true);
@@ -3734,10 +4010,9 @@ function applyArQuality(level){
   var q = AR_QUALITY[ar.quality];
   ar.qualityLabel = q.label;
   state.photonCap = q.cap;
-  emitScale = q.emit;
+  arEmitScale = q.emit; refreshEmitScale();
   if (P.count > q.cap) P.count = q.cap;
-  $("capSlider").value = q.cap;
-  $("capVal").textContent = q.cap.toLocaleString();
+  syncCapUI();
   if (renderer){
     renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio||1));
     if (renderer.xr.setFramebufferScaleFactor)
@@ -3953,8 +4228,8 @@ function syncArControls(){
     ["arBacklightRate","arBacklightRateVal",state.backlightRate]
   ];
   rates.forEach(function(r){
-    $(r[0]).value = r[2];
-    $(r[1]).textContent = Math.round(r[2]*100) + "%";
+    $(r[0]).value = sliderForRate(r[2]);
+    $(r[1]).textContent = pct(r[2]);
   });
   $("arQuality").value = ar.qualityMode;
 }
@@ -4045,7 +4320,7 @@ function teardownAr(){
   if (state.reveal) setView("god");
   resizeStage();
   clearPhotons();
-  prewarm(1.8);
+  prewarm(1.2);
   var btn = $("arBtn");
   btn.disabled = !ar.supported;
   btn.textContent = "◎ Enter AR";
@@ -4156,11 +4431,11 @@ $("arShutter").addEventListener("input", function(e){
 });
 function wireArRate(id, valId, mainId, mainValId, set){
   $(id).addEventListener("input", function(e){
-    var v = parseFloat(e.target.value);
+    var v = rateFromSlider(parseFloat(e.target.value));
     set(v);
-    $(valId).textContent = Math.round(v*100) + "%";
-    $(mainId).value = v;
-    $(mainValId).textContent = Math.round(v*100) + "%";
+    $(valId).textContent = pct(v);
+    $(mainId).value = sliderForRate(v);
+    $(mainValId).textContent = pct(v);
   });
 }
 wireArRate("arLampRate","arLampRateVal","lampRateSlider","lampRateVal",
@@ -4215,7 +4490,7 @@ resizeStage();
 if (window.ResizeObserver) new ResizeObserver(resizeStage).observe(stageWrap);
 window.addEventListener("resize", resizeStage);
 setView("eye");
-prewarm(2.4);
+prewarm(1.2);
 syncExplain();
 syncFreezeButtons();
 syncArControls();
@@ -4229,6 +4504,12 @@ window.ChronosOptics = { state: state, player: player, photons: P,
   lensProject: lensProject, diffuseDir: diffuseDir,
   traceRadiance: traceRadiance, shadeDiffuse: shadeDiffuse,
   spawn: spawn, stepPhotons: stepPhotons, checkAbsorption: checkAbsorption,
+  emit: emit, prewarm: prewarm, seedFrozenField: seedFrozenField,
+  frozenFieldTarget: frozenFieldTarget, autoQuality: autoQuality,
+  processSeedChunk: processSeedChunk,
+  seedInfo: function(){ return { seeded: lastSeedCount, pending: pendingSeed,
+                                 charge: fieldCharge,
+                                 target: frozenFieldTarget() }; },
   fadeEye: fadeEye, clearRetina: clearRetina,
   ar: ar, arToSim: arToSim, simToAr: simToAr, startAr: startAr,
   placeAtCurrent: placeAtCurrent };
