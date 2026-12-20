@@ -357,6 +357,55 @@
   .foot{ margin:0; padding:2px 4px 0; color:var(--faint); font-size:.8rem; line-height:1.55; }
   .foot b{ color:var(--dim); }
 
+  /* ---------- relativistic effects: on-screen bar + dock panel ---------- */
+  .rel-bar{
+    flex:none; display:flex; flex-wrap:wrap; align-items:center; gap:6px;
+    margin-top:9px; padding:8px 10px;
+    border:1.5px solid #2c5a78; border-radius:12px;
+    background:rgba(10,26,42,.72);
+  }
+  .rel-bar-label{
+    font-family:var(--mono); font-size:.72rem; font-weight:700;
+    letter-spacing:.06em; text-transform:uppercase; color:var(--ice);
+    white-space:nowrap; margin-right:2px;
+  }
+  .rel-pill{
+    border:1px solid var(--line); background:var(--panel2); color:var(--dim);
+    border-radius:999px; padding:6px 11px; font-size:.8rem; font-weight:700;
+    min-height:2.2rem;
+  }
+  .rel-pill[aria-pressed="true"]{ color:#d8f6ff; border-color:#2c7a9e; background:#123a4d; }
+  .rel-pill.master{ border-color:#2c7a9e; }
+  .rel-bar.rel-off .rel-pill:not(.master){ opacity:.45; }
+  .rel-readout{
+    font-family:var(--mono); font-size:.74rem; color:var(--dim);
+    margin-left:auto; white-space:nowrap;
+  }
+  .rel-readout b{ color:var(--ice); font-weight:600; }
+  .ctl.rel-panel{
+    border:1.5px solid #2c5a78; border-radius:12px; padding:11px 12px 6px;
+    background:rgba(87,230,255,.05); margin-bottom:14px;
+  }
+  .ctl.rel-panel .lab{ font-size:.95rem; }
+  .rel-master{ width:100%; margin-bottom:8px; }
+  .rel-panel .toggles{ margin-bottom:8px; }
+  .rel-panel-readout{
+    font-family:var(--mono); font-size:.76rem; line-height:1.65; color:var(--dim);
+    border:1px solid var(--line); border-radius:10px; padding:8px 11px;
+    background:rgba(7,12,22,.65); margin-bottom:8px;
+  }
+  .rel-panel-readout b{ color:var(--ice); font-weight:600; }
+  @media (max-width: 620px){
+    .rel-bar{ gap:5px; padding:7px 8px; margin-top:7px; }
+    .rel-bar-label{ display:none; }
+    .rel-pill{ padding:4px 8px; font-size:.72rem; min-height:2rem; }
+    .rel-readout{ margin-left:0; flex:1 1 100%; white-space:normal; font-size:.68rem; }
+    body.settings-open .rel-bar{ display:none; }
+    /* the rel bar carries the live beta/gamma/clock readout on phones;
+       the chip HUD would squeeze the stage to nothing */
+    .hud{ display:none; }
+  }
+
   /* ---------- Android AR (WebXR immersive-ar) ---------- */
   #arBtn{
     flex:1 1 190px; background:#2e0a26; border-color:#7a2c63; color:#ffd7f4; font-weight:800;
@@ -504,6 +553,7 @@
         <p class="rules"><b>Normal vision works like a real eyeball first:</b> every surface — walls, floor, ceiling, benches, screen, devices — scatters light diffusely, photons travel to your eye and enter through the pupil, and the lens maps each one by direction onto your spherical retina. Standing still in flowing light, the image is coherent and stable, formed <b>only</b> from absorbed photons. <b>Full Photon Room mode</b> turns that same stream denser and fills the room's volume with ambient photons too, so the suspended field itself is thick enough to walk through and read. With <b>reconstruction at 100%</b>, Eye view looks like a lower-quality, lens-warped version of God view from the same spot — same room, same objects — built <b>only</b> from absorbed photons: each surface photon is reverse-traced to where it left (diffuse Lambertian scattering, specular only on mirrors), travels to your eye, and is deposited on your retina at its source's bearing. No fake render fills in behind it; the picture is photon density, grain and all. Freeze time and no new photons arrive — the image fades over your shutter time to true black, and only photons you physically walk into can repaint it. It is still <b>resource-heavy</b> and may lag; density and photon-cap controls trade smoothness for completeness.</p>
         <p><b>Almost nothing is capped anymore.</b> Photon cap defaults to 500,000 and runs to 5,000,000 on a log slider (the pool is allocated lazily as photons spawn, and emission/density defaults scale with the cap so the field actually fills toward it), emission/density/brightness/size sliders are logarithmic and go far past sensible (tens of times normal), shutter runs 5 ms to 10 minutes, c and walk speed range from a crawl to faster-than-light cheat territory, and time scale goes up to 8× as well as down to freeze. Defaults are denser than before. The only safeguard is an <b>auto-quality</b> step-down that engages solely under sustained frame-rate collapse and steps back up when things recover — it never preemptively limits you. <b>Every photon travels at exactly the same speed c</b> — lamp, laser, projector, backlight, diffuse surface emission, ambient field, reflected and scattered photons all move at one speed magnitude; only their directions differ, and the c slider / time scale scale all of them together. Most photons now spawn going <b>everywhere</b> — full diffuse hemisphere emission from every surface, the lamp omnidirectional, beams and projector light out and reflected — filling the room volume; your eye absorbs whichever ones actually reach it, and a small eye-bound supplement only keeps the flowing image coherent at toy light speed. When you <b>freeze</b>, the suspended field is topped up to a dense volume of in-flight photons (each simulated photon stands for a bundle of real ones — a real room holds astronomically more), so walking forward through frozen light intercepts enough of them to actually paint the image; standing still or backing up still absorbs nothing and fades to black.</p>
         <p><b>Approximation (image warp) mode</b> — the <b>≈ Approximation warp</b> button in the <b>Eye model</b> switch in the bar under the stage (also at the top of Settings) — is a clearly separate comparison version: instead of simulating individual photon paths, it renders the scene from your eye pose and mathematically warps that image through the lens/retina mapping. Frozen rules apply approximately, case by case: freeze standing still and the held image fades over shutter time to true black; walk forward and the image paints/warps progressively as you move through the suspended field (parallax and radial distortion update with your motion); walk backward and it only fades, no painting; turn your head and the held image stays world-locked with no new light; unfreeze and the normal warped render resumes. <b>Moving a device while time is frozen does not update either Eye view</b> — the suspended photons (and the warp's frozen snapshot of the scene) only know where things were when time stopped; God view shows the device at its new spot, but your eye learns about the move only after time resumes and new light arrives. It is never blended into the honest photon Eye view, which remains the reference; the approximation is for comparison and performance.</p>
+        <p class="rules"><b>Relativistic effects</b> — the bar under the stage, and the matching panel at the top of Settings — follow MIT Game Lab's <b>OpenRelativity</b> method (the toolkit behind <i>A Slower Speed of Light</i>; Sherin et al., <i>Visualizing Relativity: the OpenRelativity Project</i>, Am. J. Phys. 84, 369–374, 2016), and are <b>on by default in Approximation mode</b>. Every effect is individually toggleable, plus a master switch, all live: <b>Lorentz warp</b> applies the Lorentz transformation to scene vertices in your frame — length contraction plus relativity of simultaneity and the runtime effect (you see each surface as it was when its light left), so aberration and Terrell-style warping emerge from the geometry; <b>aberration</b> alone (Lorentz off) isolates the direction transform that crowds light toward your direction of travel; <b>searchlight</b> concentrates brightness forward (δ³ beaming); <b>Doppler</b> shifts wavelengths spectrally, including faint infrared/ultraviolet tails shifting into or out of the visible band; and <b>time-dilation clocks</b> compare your proper-time HUD clock against the room clock on the north wall, which ticks at 1/γ of your rate while you move fast. β is your actual speed divided by c, γ = 1/√(1−β²) — set walk speed to 0.6c or 0.9c (presets in Settings) and <i>walk</i>: standing still, β = 0 and nothing warps. Where Chronos differs from MIT's game: their c only slows toward walking speed, while here time can <b>freeze</b> outright, and the <b>honest photon</b> Eye view never uses the warp at all — there, Doppler is applied to each photon at absorption and past-seeing emerges from real photon travel time. The warp is a frame transform of a render, clearly labeled approximation, and while frozen it transforms only the freeze-time snapshot, so causality still holds.</p>
         <p>Lost? <b>God view</b> shows the whole 3D room and every photon — drag devices there, and <b>Reveal</b> lights up the entire suspended field.</p>
         <p class="rules"><b>Android AR mode:</b> on a phone with <b>Chrome for Android</b>, <b>ARCore</b> support, and this page served over <b>HTTPS</b>, the <b>Enter AR</b> button below the stage starts a WebXR session: your camera shows your real room, and the lamp, laser, mirrors, projector, and screen are anchored in it at real-world scale. Your phone's tracked position <i>is</i> your eye. Photons emit into your physical space; <b>freeze time</b> and they hang in the air in your room — walk <b>forwards</b> through them and absorbed photons paint your view, walk <b>backwards</b> and it fades to black, exactly like the virtual lab. A dark veil over the camera feed keeps those eye rules honest (you only see light you absorb); <b>Reveal</b> lifts the veil and shows every suspended photon in your room.</p>
         <p><b>AR controls:</b> the lab places itself in front of you when AR starts. Pick <b>Lab, Lamp, Laser, Projector, or a Mirror</b> in the bottom bar, aim the reticle at a floor, desk, or table (surface detection via hit-test where your phone supports it), and <b>tap</b> to place it there — put the Lab on the floor, devices wherever they fit. <b>Freeze</b> and <b>Reveal</b> are on the bottom bar; <b>Controls</b> opens shutter time, slow-time, source reconstruction, emission rates, mirror angle, and quality. Photon density is capped and auto-scaled for phone performance. Clear some floor space first, watch where you walk — the veil can go fully black walking backwards — and tap <b>Exit</b> to leave. iPhone Safari and desktop browsers don't offer WebXR AR, so the button stays disabled there with a note; everything else on this page still works.</p>
@@ -532,6 +582,16 @@
       <button class="btn" id="settingsBtn" aria-pressed="true" aria-expanded="true" aria-controls="settingsDock">⚙ Settings</button>
       <button class="btn" id="arBtn" disabled>◎ Enter AR</button>
     </div>
+    <div class="rel-bar" id="relBar" role="group" aria-label="Relativistic effects toggles">
+      <span class="rel-bar-label">Relativistic effects</span>
+      <button class="rel-pill master" data-rel="master" aria-pressed="true">Master</button>
+      <button class="rel-pill" data-rel="lorentz" aria-pressed="true">Lorentz warp</button>
+      <button class="rel-pill" data-rel="aberration" aria-pressed="true">Aberration</button>
+      <button class="rel-pill" data-rel="searchlight" aria-pressed="true">Searchlight</button>
+      <button class="rel-pill" data-rel="clocks" aria-pressed="true">Time-dilation clocks</button>
+      <button class="rel-pill" data-rel="doppler" aria-pressed="false">Doppler</button>
+      <span class="rel-readout" id="relReadout">β <b>0.00</b> · γ <b>1.000</b></span>
+    </div>
     <div class="ar-note" id="arNote" role="status">Checking whether this browser can do WebXR AR…</div>
 
     <div class="hud" aria-live="off">
@@ -545,6 +605,8 @@
       <span class="chip" id="chipWalk">walk <b>0.35c</b></span>
       <span class="chip" id="chipShutter">shutter <b>1.8 s</b></span>
       <span class="chip" id="chipDoppler">doppler <b>off</b></span>
+      <span class="chip hot" id="chipGamma">β <b>0.00</b> · γ <b>1.000</b></span>
+      <span class="chip hot" id="chipClocks">clocks <b>you 00:00.0 · room 00:00.0</b></span>
       <span class="chip" id="chipArrows">arrows <b>off</b></span>
       <span class="chip" id="chipPhotons">photons <b>0</b></span>
       <span class="chip" id="chipAbsorbed">absorbed <b>0</b></span>
@@ -582,6 +644,25 @@
           <button data-model="approx" aria-pressed="false">≈ Approximation (image warp)</button>
         </div>
         <div class="hint"><b>Honest photons</b> is the reference: diffuse surface photons travel to your eye, enter the pupil, and the image emerges only from absorbed photons. <b>Approximation (image warp)</b> is a separate comparison/performance mode: it renders the scene from your eye pose and mathematically warps that image through the lens mapping — no individual photon paths, and it is <b>never</b> blended into reconstruction. Frozen rules still apply approximately: still/backward fades over shutter time to true black, forward movement paints/warps by motion through the field, and moving a device while frozen doesn't update the eye (either model) until time resumes — the warp renders the scene as it was when time stopped. This switch is also in the bar under the stage, so you never have to dig for it.</div>
+      </div>
+      <div class="ctl rel-panel">
+        <span class="lab">⚛ Relativistic effects — OpenRelativity method</span>
+        <button class="toggle rel-master" data-rel="master" aria-pressed="true"><span class="dot"></span>Master — relativistic effects</button>
+        <div class="toggles">
+          <button class="toggle" data-rel="lorentz" aria-pressed="true"><span class="dot"></span>Lorentz warp (vertices)</button>
+          <button class="toggle" data-rel="aberration" aria-pressed="true"><span class="dot"></span>Aberration</button>
+          <button class="toggle" data-rel="searchlight" aria-pressed="true"><span class="dot"></span>Searchlight beaming</button>
+          <button class="toggle" data-rel="clocks" aria-pressed="true"><span class="dot"></span>Time-dilation clocks</button>
+          <button class="toggle" id="dopplerToggle" data-rel="doppler" aria-pressed="false"><span class="dot"></span>Doppler shift</button>
+        </div>
+        <div class="rel-panel-readout" id="relPanelReadout">β <b>0.00</b> · γ <b>1.000</b></div>
+        <span class="lab">Walk-speed presets (then walk!)</span>
+        <div class="preset-row" id="betaPresets">
+          <button data-beta="0.2" aria-pressed="false">0.20c</button>
+          <button data-beta="0.6" aria-pressed="false">0.60c</button>
+          <button data-beta="0.9" aria-pressed="false">0.90c</button>
+        </div>
+        <div class="hint">Method follows <b>MIT Game Lab's OpenRelativity</b> (Sherin et al., Am. J. Phys. 84, 369–374, 2016), the toolkit behind <i>A Slower Speed of Light</i>, and is <b>on by default in Approximation warp mode</b> — switch Eye model to ≈ Approximation, set 0.6c/0.9c, and walk. <b>Lorentz warp</b> Lorentz-transforms scene <b>vertices</b> into your frame: each vertex is taken at the event where its light left (runtime effect), then transformed — length contraction (1/γ along your motion), relativity of simultaneity, aberration, and Terrell warping all emerge together, exactly as in OpenRelativity's vertex shader. Toggling pieces off isolates them for comparison: Lorentz without aberration = pure length contraction; aberration without Lorentz = direction transform only; neither is the full physical picture alone. <b>Searchlight</b> is δ³ beaming brightness (δ = frequency ratio, capped so forward doesn't white out completely). <b>Doppler</b> shifts the spectrum (Gaussian XYZ curves as in OpenRelativity, with faint IR/UV tails that can shift into/out of visible); in <b>honest photon</b> mode it instead applies the exact formula to each absorbed photon, and no warp ever touches that mode. <b>Clocks:</b> your HUD clock is your proper time; the <b>room clock on the north wall</b> ticks at <b>1/γ</b> of your rate while you move — run at 0.9c (γ ≈ 2.29) and it falls visibly behind. Both stop when time freezes. β is your <i>actual</i> speed ÷ c, so standing still means no warp; past 1c (cheat slider) β is clamped to 0.99 for the transform. Geometry is treated as stationary in the lab frame, as in OpenRelativity's constant-velocity assumption; dragged devices are the cheat exception.</div>
       </div>
       <div class="seg" role="group" aria-label="Mode">
         <button id="modeLab" aria-pressed="true">Lab</button>
@@ -646,7 +727,6 @@
 
       <div class="toggles">
         <button class="toggle" id="arrowsToggle" aria-pressed="false"><span class="dot"></span>Direction arrows</button>
-        <button class="toggle" id="dopplerToggle" aria-pressed="false"><span class="dot"></span>Doppler shift</button>
         <button class="toggle" id="laserToggle" aria-pressed="true"><span class="dot"></span>Laser on</button>
         <button class="toggle" id="lampToggle" aria-pressed="true"><span class="dot"></span>Lamp on</button>
         <button class="toggle" id="backlightToggle" aria-pressed="true"><span class="dot"></span>Screen backlight</button>
@@ -849,6 +929,11 @@ var state = {
   fullRoom: false, roomDensity: 2.2, photonCap: 500000,
   recon: 1, /* 0 = raw interception deposits, 1 = source-reconstructed deposits */
   approx: false, /* Approximation (image warp): separate, never blended into photons */
+  /* Relativistic effects (OpenRelativity method), ON by default in the
+     approximation warp; each individually toggleable + master switch.
+     Doppler keeps its historical default OFF (honest-mode absorption). */
+  relMaster: true, relLorentz: true, relAberration: true,
+  relSearchlight: true, relClocks: true,
   selectedMirror: 0,
   absorbed: 0, impossible: 0
 };
@@ -993,6 +1078,135 @@ function backwardComp(){ /* velocity along horizontal gaze; negative = walking b
   return player.vx*Math.cos(player.yaw) + player.vz*Math.sin(player.yaw);
 }
 
+/* ================= relativistic effects (OpenRelativity method) =================
+   Following MIT Game Lab's OpenRelativity (Sherin et al., Am. J. Phys. 84,
+   369-374, 2016), the toolkit behind A Slower Speed of Light:
+   - Lorentz warp: scene VERTICES are Lorentz-transformed into the observer
+     frame in the vertex shader (see patchRelativityMaterials). Each vertex
+     is taken at its light-emission event (runtime effect: t_emit = -|r|/c
+     for lab-stationary geometry), then transformed:
+       r'_par  = gamma * (r_par + beta*|r|),   r'_perp = r_perp
+     Length contraction, relativity of simultaneity, aberration and
+     Terrell warping emerge together, as in OpenRelativity's shader.
+   - Doppler: spectral shift via Gaussian XYZ colour-matching curves with
+     faint IR/UV tails (OpenRelativity fragment approach), adapted to the
+     CPU warp sampler; honest mode keeps the exact per-photon formula.
+   - Searchlight: delta^3 beaming brightness, delta = frequency ratio.
+   - Time dilation: player proper-time clock vs room clock at 1/gamma.
+   Chronos differs: time can freeze (OpenRelativity only slows c), and the
+   honest photon eye never uses the warp. While frozen, the warp transforms
+   only the freeze-time snapshot scene, so causality still holds. */
+function gammaOf(beta){ return 1/Math.sqrt(Math.max(1e-9, 1-beta*beta)); }
+function contractionOf(beta){ return 1/gammaOf(beta); }
+/* delta = observed/emitted frequency. Head-on approach at beta:
+   delta = sqrt((1+beta)/(1-beta)); lambda_obs = lambda_emit / delta. */
+function dopplerDelta(beta, cosApparent){
+  /* cosApparent: cos of angle between velocity and apparent source dir */
+  return 1/(gammaOf(beta)*(1-beta*cosApparent));
+}
+function dopplerLambda(wl, beta, toward){
+  return wl*Math.sqrt(toward ? (1-beta)/(1+beta) : (1+beta)/(1-beta));
+}
+/* apparent angle (deg from velocity dir) of a source at lab angle labDeg */
+function aberrationAngleDeg(beta, labDeg){
+  var c = Math.cos(labDeg*Math.PI/180);
+  return Math.acos(clamp((c+beta)/(1+beta*c),-1,1))*180/Math.PI;
+}
+var REL_KEYS = { master:"relMaster", lorentz:"relLorentz",
+                 aberration:"relAberration", searchlight:"relSearchlight",
+                 clocks:"relClocks", doppler:"doppler" };
+function relOn(name){
+  return !!state.relMaster && !!state[REL_KEYS[name]];
+}
+/* actual velocity / c, clamped below 1 for the transform (walk slider can
+   cheat past c; OpenRelativity likewise requires speed < c) */
+function relBetaVec(){
+  var c = Math.max(0.0001, photonSpeed());
+  var bx = player.vx/c, by = player.vy/c, bz = player.vz/c;
+  var raw = Math.hypot(bx,by,bz);
+  var beta = Math.min(raw, 0.99);
+  if (raw > 0.99){ var k = 0.99/raw; bx*=k; by*=k; bz*=k; }
+  return { x:bx, y:by, z:bz, beta:beta, rawBeta:raw, gamma:gammaOf(beta) };
+}
+/* time-dilation clocks: HUD = player proper time; room (wall) clock ticks
+   at 1/gamma of that rate while moving. Both scale with effTimeScale, so
+   frozen time stops both (the wall clock is part of the frozen scene). */
+var playerClock = 0, worldClock = 0;
+function formatClock(t){
+  var m = Math.floor(t/60), sec = t - m*60;
+  return (m<10?"0":"") + m + ":" + (sec<10?"0":"") + sec.toFixed(1);
+}
+function updateRelClocks(dt, eff){
+  if (!relOn("clocks") || eff <= 0 || dt <= 0) return;
+  var rel = relBetaVec();
+  playerClock += dt*eff;
+  worldClock += dt*eff/rel.gamma;
+}
+/* --- spectral Doppler, OpenRelativity-style Gaussian XYZ curves ---
+   RGB -> XYZ -> per-emitter weights -> Gaussian colour-matching curves
+   evaluated at shifted wavelengths -> XYZ -> RGB. Emitters: R/G/B at
+   615/550/463 nm as in OpenRelativity, plus faint broadband IR (880 nm)
+   and UV (330 nm) tails standing in for their IR/UV textures, so light
+   can shift into/out of the visible band. The transform is linear in RGB,
+   so it is cached as a 3x3 matrix per quantised delta. Brightness
+   (delta^3 searchlight) is applied separately by the caller. */
+var SPEC = {
+  rgb2xyz: [0.13514,0.120432,0.057128, 0.0668999,0.232706,0.0293946, 0,0.0000218959,0.358278],
+  xyz2rgb: [9.94845,-5.1485,-1.16389, -2.86007,5.77745,-0.0179627, 0.000174791,-0.000353084,2.79113],
+  weights: [0.0735806,-0.0380793,-0.00860837, -0.0665378,0.134408,-0.000417865,
+            0.00000299624,-0.00000605249,0.0484424],
+  /* Gaussian XYZ curve constants (a,b,c) from OpenRelativity */
+  xlo:[0.39952807612909519,444.63156780935032,20.095464678736523],
+  xhi:[1.1305579611401821,593.23109262398259,34.446036241271742],
+  y:  [1.0098874822455657,556.03724875218927,46.184868454550838],
+  z:  [2.0648400466720593,448.45126344558236,22.357297606503543]
+};
+function specGauss(param, curve, shift){
+  var top = param[0]*curve[0]*
+    Math.exp(-Math.pow(param[1]*shift-curve[1],2)/
+             (2*(Math.pow(param[2]*shift,2)+Math.pow(curve[2],2))))*
+    Math.sqrt(2*Math.PI);
+  var bottom = Math.sqrt(1/Math.pow(param[2]*shift,2) + 1/Math.pow(curve[2],2));
+  return top/bottom;
+}
+function spectralShiftRGB(rgb, delta){
+  var shift = 1/delta; /* wavelength multiplier */
+  var m = SPEC.rgb2xyz;
+  var xyz = [m[0]*rgb[0]+m[1]*rgb[1]+m[2]*rgb[2],
+             m[3]*rgb[0]+m[4]*rgb[1]+m[5]*rgb[2],
+             m[6]*rgb[0]+m[7]*rgb[1]+m[8]*rgb[2]];
+  var wm = SPEC.weights;
+  var w = [wm[0]*xyz[0]+wm[1]*xyz[1]+wm[2]*xyz[2],
+           wm[3]*xyz[0]+wm[4]*xyz[1]+wm[5]*xyz[2],
+           wm[6]*xyz[0]+wm[7]*xyz[1]+wm[8]*xyz[2]];
+  var lum = (rgb[0]+rgb[1]+rgb[2])/3;
+  var params = [[w[0],615,8],[w[1],550,4],[w[2],463,5],
+                [0.0012*lum,900,25],[0.0005*lum,1600,200],[0.001*lum,325,20]]; /* faint IR / far-IR / UV tails */
+  var xf=0, yf=0, zf=0;
+  for (var i=0;i<params.length;i++){
+    xf += specGauss(params[i], SPEC.xlo, shift) + specGauss(params[i], SPEC.xhi, shift);
+    yf += specGauss(params[i], SPEC.y, shift);
+    zf += specGauss(params[i], SPEC.z, shift);
+  }
+  var n = SPEC.xyz2rgb;
+  return [n[0]*xf+n[1]*yf+n[2]*zf,
+          n[3]*xf+n[4]*yf+n[5]*zf,
+          n[6]*xf+n[7]*yf+n[8]*zf];
+}
+var spectralCache = {};
+function spectralMatrix(delta){
+  var key = Math.round(delta*200);
+  var mat = spectralCache[key];
+  if (mat) return mat;
+  var c0 = spectralShiftRGB([1,0,0], delta);
+  var c1 = spectralShiftRGB([0,1,0], delta);
+  var c2 = spectralShiftRGB([0,0,1], delta);
+  mat = [c0[0],c1[0],c2[0], c0[1],c1[1],c2[1], c0[2],c1[2],c2[2]];
+  if (Object.keys(spectralCache).length > 400) spectralCache = {};
+  spectralCache[key] = mat;
+  return mat;
+}
+
 /* ============================== color science ============================== */
 function wavelengthRGB(wl){
   var r=0,g=0,b=0;
@@ -1036,12 +1250,12 @@ function estimateWavelength(r,g,b){
 }
 /* relativistic Doppler (lab frame): lambda_obs = lambda0 / (gamma * (1 - beta . n)) */
 function perceivedColor(wl, rgb, dx, dy, dz){
-  if (!state.doppler) return { rgb: rgb, lambda: wl };
+  if (!relOn("doppler")) return { rgb: rgb, lambda: wl };
   var c = photonSpeed();
   var bx = player.vx/c, by = player.vy/c, bz = player.vz/c;
-  var speedFrac = Math.min(0.95, Math.hypot(bx,by,bz));
-  var gamma = 1/Math.sqrt(1-speedFrac*speedFrac);
-  var betaRel = clamp(bx*dx + by*dy + bz*dz, -0.95, 0.95); /* walk slider can pass 1c */
+  var speedFrac = Math.min(0.99, Math.hypot(bx,by,bz));
+  var gamma = gammaOf(speedFrac);
+  var betaRel = clamp(bx*dx + by*dy + bz*dz, -0.99, 0.99); /* walk slider can pass 1c */
   var lambda = wl / (gamma * (1 - betaRel));
   var shifted = wavelengthRGB(lambda);
   var lum = Math.max(rgb[0],rgb[1],rgb[2])/255;
@@ -2236,8 +2450,11 @@ function updateRetina(dt){
    photon buffer keeps running underneath untouched. Frozen rules are
    applied approximately: frozen still/backward = no input, shutter decay
    to true black; frozen forward = input flux proportional to forward
-   speed, sampled with velocity-aberration shift, so movement through the
-   field paints/warps the image. The honest photon mode is the reference. */
+   speed, so movement through the field paints/warps the image. The
+   relativistic warp inside this mode follows MIT OpenRelativity: Lorentz
+   transformation of vertices in the observer frame (default ON, each
+   effect toggleable), spectral Doppler, delta^3 searchlight. The honest
+   photon mode is the reference and is never warped. */
 var warpSrc = document.createElement("canvas");
 var warpHideList = null;
 /* World-locked reprojection of the held approximation image: when the
@@ -2321,7 +2538,24 @@ function updateApprox(dt){
   var snapOn = perceptionSceneOn();
   var liveTexImage = null, hidden = [];
   var w = RB.w, h = RB.h;
+  /* OpenRelativity vertex warp for THIS render only (God view and AR keep
+     uRelMode 0 — the lab frame). Mode 1 = full Lorentz transform of the
+     emission event (contraction + simultaneity + runtime; aberration
+     emerges). Mode 2 = Lorentz on but aberration toggled off: pure length
+     contraction, isolating that piece. Aberration without Lorentz is done
+     as a direction transform in the sampler below. While frozen this
+     transforms the snapshot scene — an observer-frame change, not new
+     information — so a device moved while frozen still cannot appear. */
+  var rel = relBetaVec();
+  var relMode = !relOn("lorentz") || rel.beta < 0.0001 ? 0
+              : relOn("aberration") ? 1 : 2;
+  AB.lastBeta = rel.beta; AB.lastGamma = rel.gamma; AB.lastRelMode = relMode;
   try {
+    if (relUniforms){
+      relUniforms.uRelMode.value = relMode;
+      relUniforms.uRelBeta.value.set(rel.x, rel.y, rel.z);
+      relUniforms.uRelObserver.value.set(player.x, player.y, player.z);
+    }
     syncDevices(); /* meshes/lights at perception positions (snapshot if frozen) */
     if (snapOn && screenTex && frozenSnap.patternCanvas &&
         screenTex.image !== frozenSnap.patternCanvas){
@@ -2349,6 +2583,7 @@ function updateApprox(dt){
     camera.updateProjectionMatrix();
     renderer.render(scene, camera);
   } finally {
+    if (relUniforms) relUniforms.uRelMode.value = 0; /* God/AR: lab frame */
     for (var hi=0;hi<hidden.length;hi++) hidden[hi].visible = true;
     if (liveTexImage){
       screenTex.image = liveTexImage;
@@ -2372,17 +2607,25 @@ function updateApprox(dt){
   var rate = eff > 0 ? flux * 3/Math.max(0.05, state.shutter)
                      : flux * 2.2/Math.max(0.35, state.shutter);
   var add = clamp(1 - Math.exp(-rate*dt), 0, 1);
-  /* velocity aberration + frozen-field radial distortion: rushing
-     forward through suspended light magnifies/stretches the image
-     outward (sample pulled toward centre), stronger the faster you
-     move relative to c; sideways/up motion shifts it (aberration) */
+  /* Relativistic sampler terms. With Lorentz warp on, aberration already
+     emerged from the vertex transform — do not apply it twice. With
+     Lorentz off but aberration on, apply the exact direction transform:
+     apparent direction s' -> lab direction s via inverse aberration
+       s_par  = (s'_par - beta) / (1 - beta*s'_par)
+       s_perp = s'_perp / (gamma * (1 - beta*s'_par))
+     Doppler/searchlight use delta = 1/(gamma*(1 - beta*cos theta')),
+     theta' the apparent angle from the velocity direction: forward light
+     blueshifts and brightens (delta^3, capped), backward redshifts/dims,
+     abeam gets the transverse redshift 1/gamma. */
   var g = gazeVec(), r = rightVec();
   var upv = { x: r.y*g.z - r.z*g.y, y: r.z*g.x - r.x*g.z, z: r.x*g.y - r.y*g.x };
-  var cph = Math.max(0.5, photonSpeed());
-  var abR = (player.vx*r.x + player.vz*r.z)/cph;
-  var abU = (player.vx*upv.x + player.vy*upv.y + player.vz*upv.z)/cph;
-  var betaFwd = clamp(fwd/cph, 0, 0.9);
-  var radial = eff === 0 ? 1 - 0.38*betaFwd : 1;
+  var cpuAberration = relOn("aberration") && !relOn("lorentz") && rel.beta > 0.0001;
+  var doDoppler = relOn("doppler") && rel.beta > 0.0001;
+  var doSearchlight = relOn("searchlight") && rel.beta > 0.0001;
+  /* beta vector in camera coords (forward, right, up) */
+  var bF = rel.x*g.x + rel.y*g.y + rel.z*g.z;
+  var bR = rel.x*r.x + rel.z*r.z;
+  var bU = rel.x*upv.x + rel.y*upv.y + rel.z*upv.z;
   var data = AB.data;
   for (var y=0;y<h;y++){
     var dyPx = h/2 - (y+0.5);
@@ -2393,18 +2636,52 @@ function updateApprox(dt){
       var o = (y*w+x)*3;
       if (theta > RETINA_EDGE) continue;
       var sinT = Math.sin(theta), cosT = Math.cos(theta);
-      var rr = ((rad > 0.001 ? sinT*dxPx/rad : 0) - abR*cosT) * radial;
-      var uu = ((rad > 0.001 ? sinT*dyPx/rad : 0) - abU*cosT) * radial;
-      var bf = cosT;
-      if (bf < 0.05) continue;
-      var sx = Math.round(w/2 + (rr/bf)*focalPx);
-      var sy = Math.round(h/2 - (uu/bf)*focalPx);
+      /* apparent source direction s' in camera coords */
+      var sf = cosT;
+      var sr = rad > 0.001 ? sinT*dxPx/rad : 0;
+      var su = rad > 0.001 ? sinT*dyPx/rad : 0;
+      var lf = sf, lr = sr, lu = su; /* lab direction to sample */
+      if (cpuAberration){
+        var sPar = (sf*bF + sr*bR + su*bU)/rel.beta;
+        var denom = 1 - rel.beta*sPar;
+        var labPar = (sPar - rel.beta)/denom;
+        var perpK = 1/(rel.gamma*denom);
+        var hF = bF/rel.beta, hR = bR/rel.beta, hU = bU/rel.beta;
+        lf = hF*labPar + (sf - hF*sPar)*perpK;
+        lr = hR*labPar + (sr - hR*sPar)*perpK;
+        lu = hU*labPar + (su - hU*sPar)*perpK;
+      }
+      if (lf < 0.05) continue;
+      var sx = Math.round(w/2 + (lr/lf)*focalPx);
+      var sy = Math.round(h/2 - (lu/lf)*focalPx);
       if (sx < 0 || sx >= w || sy < 0 || sy >= h) continue;
       var so = (sy*w+sx)*4;
       var vig = 0.45 + 0.55*retinaVignette(theta);
-      data[o]   += (src[so]*vig   - data[o])*add;
-      data[o+1] += (src[so+1]*vig - data[o+1])*add;
-      data[o+2] += (src[so+2]*vig - data[o+2])*add;
+      var cr = src[so], cg = src[so+1], cb = src[so+2];
+      if (doDoppler || doSearchlight){
+        var cosApparent = (sf*bF + sr*bR + su*bU)/rel.beta;
+        var delta = dopplerDelta(rel.beta, cosApparent);
+        if (doDoppler){
+          var mat = spectralMatrix(delta);
+          var nr = (mat[0]*cr + mat[1]*cg + mat[2]*cb)/255;
+          var ng = (mat[3]*cr + mat[4]*cg + mat[5]*cb)/255;
+          var nb = (mat[6]*cr + mat[7]*cg + mat[8]*cb)/255;
+          /* constrainRGB, as in OpenRelativity: lift negatives to white,
+             scale down past 1 — hue survives, band edges go dark */
+          var mn = Math.min(nr, ng, nb);
+          if (mn < 0){ nr -= mn; ng -= mn; nb -= mn; }
+          var mx = Math.max(nr, ng, nb);
+          if (mx > 1){ nr /= mx; ng /= mx; nb /= mx; }
+          cr = nr*255; cg = ng*255; cb = nb*255;
+        }
+        if (doSearchlight){
+          var beam = Math.min(Math.pow(delta,3), 16); /* capped delta^3 */
+          cr *= beam; cg *= beam; cb *= beam;
+        }
+      }
+      data[o]   += (cr*vig - data[o])*add;
+      data[o+1] += (cg*vig - data[o+1])*add;
+      data[o+2] += (cb*vig - data[o+2])*add;
     }
   }
 }
@@ -2675,7 +2952,7 @@ function absorb(i, forward, rightC, upC, dist){
                  : kind===4 ? "Backlight photon off the glowing screen"
                  : kind===5 ? "Room-surface photon" + (recon>0.5 ? " — painted back on the surface it left" : "")
                  : kind===1 ? "Laser photon" : "Lamp photon";
-    var lambdaWord = state.doppler
+    var lambdaWord = relOn("doppler")
       ? " · " + Math.round(P.wl[i]) + " nm → perceived <b>" + Math.round(pc.lambda) + " nm</b>"
       : " · <b>" + Math.round(P.wl[i]) + " nm</b>";
     $("lastPhoton").innerHTML = kindWord + lambdaWord + " · " + dirWord + ".";
@@ -2736,6 +3013,10 @@ var worldGroup = null;   /* sim->AR anchor transform; identity outside AR */
 var shellObjects = [];   /* virtual room shell, hidden in AR (real room instead) */
 var arReticle = null;    /* hit-test placement ring, in real-world coords */
 var lampGroup, laserGroup, projGroup, aimHandle, aimLine, lampLight, laserLight, laserApertureMat;
+var wallClockGroup = null, wallClockTex = null, wallClockCtx = null, lastWallClockDraw = -1;
+/* shared uniforms for the OpenRelativity vertex warp; uRelMode is 0 except
+   during the approximation render, so God view / AR stay in the lab frame */
+var relUniforms = null;
 var mirrorGroups = [], highlightRing, screenGlow, backlightLight;
 var photonPoints, photonGeo, streakLines, streakGeo, arrowLines, arrowGeo, haloPoints, haloGeo;
 var DECOR_CAP = 25000;    /* halo/arrow buffers: strided decoration, capped */
@@ -2844,7 +3125,7 @@ function buildScene(){
   floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping;
   floorTex.repeat.set(5,3);
   var floor = new THREE.Mesh(
-    new THREE.PlaneGeometry(ROOM.x*2, ROOM.z*2),
+    new THREE.PlaneGeometry(ROOM.x*2, ROOM.z*2, 32, 20),
     new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.55, metalness: 0.25 })
   );
   floor.rotation.x = -Math.PI/2;
@@ -2862,7 +3143,7 @@ function buildScene(){
   wallTex.wrapS = THREE.RepeatWrapping; wallTex.repeat.set(4,1);
   var wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.85, metalness: 0.05 });
   function wall(wdt, x, z, rotY){
-    var m = new THREE.Mesh(new THREE.PlaneGeometry(wdt, ROOM.h), wallMat);
+    var m = new THREE.Mesh(new THREE.PlaneGeometry(wdt, ROOM.h, 32, 8), wallMat);
     m.position.set(x, ROOM.h/2, z); m.rotation.y = rotY;
     scene.add(m); return m;
   }
@@ -2871,7 +3152,7 @@ function buildScene(){
   wall(ROOM.z*2, -ROOM.x, 0, Math.PI/2);      /* west */
   wall(ROOM.z*2,  ROOM.x, 0, -Math.PI/2);     /* east, behind screen */
   var ceil = new THREE.Mesh(
-    new THREE.PlaneGeometry(ROOM.x*2, ROOM.z*2),
+    new THREE.PlaneGeometry(ROOM.x*2, ROOM.z*2, 32, 20),
     new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.95 })
   );
   ceil.rotation.x = Math.PI/2; ceil.position.y = ROOM.h;
@@ -2893,7 +3174,7 @@ function buildScene(){
   screenMat = new THREE.MeshBasicMaterial({ map: screenTex });
   screenMat.color.setScalar(0.35);
   screenMesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(SCREEN.w, SCREEN.y1-SCREEN.y0), screenMat);
+    new THREE.PlaneGeometry(SCREEN.w, SCREEN.y1-SCREEN.y0, 24, 12), screenMat);
   screenMesh.position.set(SCREEN.x, (SCREEN.y0+SCREEN.y1)/2, 0);
   screenMesh.rotation.y = -Math.PI/2;
   scene.add(screenMesh);
@@ -2902,7 +3183,7 @@ function buildScene(){
   scene.add(wallLabel);
   /* backlight halo: the image itself glows, spilling light into the room */
   screenGlow = new THREE.Mesh(
-    new THREE.PlaneGeometry(SCREEN.w+1.6, (SCREEN.y1-SCREEN.y0)+1.3),
+    new THREE.PlaneGeometry(SCREEN.w+1.6, (SCREEN.y1-SCREEN.y0)+1.3, 16, 8),
     new THREE.MeshBasicMaterial({ map: screenTex, transparent: true, opacity: 0.35,
       blending: THREE.AdditiveBlending, depthWrite: false }));
   screenGlow.position.set(SCREEN.x-0.06, (SCREEN.y0+SCREEN.y1)/2, 0);
@@ -2943,10 +3224,35 @@ function buildScene(){
     c.font = "26px ui-monospace, monospace";
     c.fillText("freeze t -> walk through light?", 36, 262);
   });
-  var board = new THREE.Mesh(new THREE.PlaneGeometry(3.4,1.9),
+  var board = new THREE.Mesh(new THREE.PlaneGeometry(3.4,1.9,16,8),
     new THREE.MeshStandardMaterial({ map: boardTex, roughness: 0.35 }));
   board.position.set(-ROOM.x+0.06, 2.2, -2.4); board.rotation.y = Math.PI/2;
   scene.add(board);
+
+  /* ---- room clock on the north wall: time-dilation display ----
+     Shows worldClock (room/lab time as observed by the moving player:
+     ticks at 1/gamma of the HUD proper-time clock). It is a shell object,
+     so AR hides it with the rest of the virtual room; in Approximation
+     mode it Lorentz-warps with the scene, and while frozen it stops with
+     everything else — no causality leak. */
+  wallClockGroup = new THREE.Group();
+  wallClockGroup.position.set(0.2, 3.12, -ROOM.z+0.09);
+  scene.add(wallClockGroup);
+  var clockCanvas = document.createElement("canvas");
+  clockCanvas.width = 320; clockCanvas.height = 320;
+  wallClockCtx = clockCanvas.getContext("2d");
+  wallClockTex = new THREE.CanvasTexture(clockCanvas);
+  wallClockTex.colorSpace = THREE.SRGBColorSpace;
+  var clockFace = new THREE.Mesh(new THREE.CircleGeometry(0.78, 48),
+    new THREE.MeshBasicMaterial({ map: wallClockTex }));
+  wallClockGroup.add(clockFace);
+  var clockRim = new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.045, 12, 56),
+    new THREE.MeshStandardMaterial({ color: 0x8a97ad, roughness: 0.3, metalness: 0.9 }));
+  wallClockGroup.add(clockRim);
+  var clockLabel = labelSprite("ROOM CLOCK");
+  clockLabel.position.y = 1.08;
+  wallClockGroup.add(clockLabel);
+  drawWallClock(true);
 
   /* ---- warm lamp on a stand ---- */
   lampGroup = new THREE.Group(); scene.add(lampGroup);
@@ -3062,7 +3368,7 @@ function buildScene(){
     var frame = box(m.w+0.14, (m.y1-m.y0)+0.14, 0.07,
       new THREE.MeshStandardMaterial({ color: 0x8a97ad, roughness: 0.3, metalness: 0.9 }),
       0, (m.y0+m.y1)/2, 0, grp);
-    var glass = new THREE.Mesh(new THREE.PlaneGeometry(m.w, m.y1-m.y0),
+    var glass = new THREE.Mesh(new THREE.PlaneGeometry(m.w, m.y1-m.y0, 12, 12),
       new THREE.MeshStandardMaterial({ map: mirrorTex, roughness: 0.08, metalness: 0.85,
         emissive: 0x9fc8ee, emissiveIntensity: 0.35, side: THREE.DoubleSide }));
     glass.position.set(0, (m.y0+m.y1)/2, -0.045);
@@ -3149,11 +3455,95 @@ function buildScene(){
   arReticle.renderOrder = 6;
   scene.add(arReticle);
 
+  patchRelativityMaterials();
   syncDevices();
+}
+
+/* OpenRelativity vertex warp, injected into every mesh material.
+   uRelMode 1 (full): r'_par = gamma*(r_par + beta*|r|) — the Lorentz
+   transform of the light-emission event (t_emit = -|r|/c, lab-stationary
+   geometry), giving contraction + simultaneity + runtime/aberration.
+   uRelMode 2: r'_par = r_par/gamma — pure length contraction (Lorentz on,
+   aberration toggled off). uRelMode 0: identity (God view, AR, honest). */
+function patchRelativityMaterials(){
+  if (!THREE_OK || !scene) return;
+  relUniforms = {
+    uRelMode: { value: 0 },
+    uRelBeta: { value: new THREE.Vector3() },
+    uRelObserver: { value: new THREE.Vector3() }
+  };
+  var seen = [];
+  scene.traverse(function(o){
+    if (!o.isMesh || !o.material) return;
+    var mats = Array.isArray(o.material) ? o.material : [o.material];
+    mats.forEach(function(mat){
+      if (seen.indexOf(mat) !== -1) return;
+      seen.push(mat);
+      mat.onBeforeCompile = function(shader){
+        shader.uniforms.uRelMode = relUniforms.uRelMode;
+        shader.uniforms.uRelBeta = relUniforms.uRelBeta;
+        shader.uniforms.uRelObserver = relUniforms.uRelObserver;
+        shader.vertexShader =
+          "uniform float uRelMode;\nuniform vec3 uRelBeta;\n" +
+          "uniform vec3 uRelObserver;\n" +
+          shader.vertexShader.replace("#include <begin_vertex>",
+            "#include <begin_vertex>\n" +
+            "if (uRelMode > 0.5) {\n" +
+            "  float relBeta = length(uRelBeta);\n" +
+            "  if (relBeta > 0.0001) {\n" +
+            "    vec4 relWorld = modelMatrix * vec4(transformed, 1.0);\n" +
+            "    vec3 relR = relWorld.xyz - uRelObserver;\n" +
+            "    vec3 relDir = uRelBeta / relBeta;\n" +
+            "    float relPar = dot(relR, relDir);\n" +
+            "    vec3 relPerp = relR - relDir * relPar;\n" +
+            "    float relGamma = 1.0 / sqrt(max(0.0001, 1.0 - relBeta*relBeta));\n" +
+            "    float relNewPar = uRelMode > 1.5 ? relPar / relGamma\n" +
+            "      : relGamma * (relPar + relBeta * length(relR));\n" +
+            "    relWorld.xyz = uRelObserver + relPerp + relDir * relNewPar;\n" +
+            "    transformed = (inverse(modelMatrix) * relWorld).xyz;\n" +
+            "  }\n" +
+            "}\n");
+      };
+      mat.customProgramCacheKey = function(){ return "chronos-relativity"; };
+    });
+  });
+}
+function drawWallClock(force){
+  if (!wallClockCtx) return;
+  if (!force && Math.abs(worldClock - lastWallClockDraw) < 0.04) return;
+  lastWallClockDraw = worldClock;
+  var c = wallClockCtx, cx = 160, cy = 160, R = 152, i;
+  c.fillStyle = "#0d1626"; c.fillRect(0,0,320,320);
+  c.beginPath(); c.arc(cx,cy,R,0,2*Math.PI);
+  c.fillStyle = "#e8f1ff"; c.fill();
+  c.lineWidth = 6; c.strokeStyle = "#2c4a73"; c.stroke();
+  for (i=0;i<60;i++){
+    var a = i/60*2*Math.PI, big = i%5===0;
+    c.beginPath();
+    c.moveTo(cx+Math.sin(a)*(R-(big?26:14)), cy-Math.cos(a)*(R-(big?26:14)));
+    c.lineTo(cx+Math.sin(a)*(R-6), cy-Math.cos(a)*(R-6));
+    c.lineWidth = big?5:2; c.strokeStyle = "#22344f"; c.stroke();
+  }
+  function hand(angle, len, width, color){
+    c.beginPath(); c.moveTo(cx,cy);
+    c.lineTo(cx+Math.sin(angle)*len, cy-Math.cos(angle)*len);
+    c.lineWidth = width; c.lineCap = "round"; c.strokeStyle = color; c.stroke();
+  }
+  hand((worldClock/3600%12)/12*2*Math.PI, R*0.48, 11, "#16233a"); /* hour */
+  hand((worldClock/60%60)/60*2*Math.PI, R*0.72, 8, "#16233a");    /* minute */
+  hand((worldClock%60)/60*2*Math.PI, R*0.84, 3, "#d63d7a");       /* second */
+  c.beginPath(); c.arc(cx,cy,9,0,2*Math.PI); c.fillStyle = "#16233a"; c.fill();
+  c.fillStyle = "#33507f"; c.font = "700 25px ui-monospace, monospace";
+  c.textAlign = "center";
+  c.fillText("ROOM", cx, cy-52);
+  c.fillStyle = "#16233a"; c.font = "700 34px ui-monospace, monospace";
+  c.fillText(formatClock(worldClock), cx, cy+78);
+  if (wallClockTex) wallClockTex.needsUpdate = true;
 }
 
 function syncDevices(){
   if (!THREE_OK || !scene) return;
+  if (wallClockGroup) wallClockGroup.visible = relOn("clocks");
   lampGroup.position.set(lamp.x, lamp.baseY, lamp.z);
   lampGroup.visible = state.mode === "lab";
   lampLight.intensity = state.lampOn ? 26 : 0;
@@ -3675,7 +4065,35 @@ function updateHUD(){
     $("chipQuality").innerHTML = "auto-quality <b>emission " +
       Math.round(autoScale*100) + "% (frame-rate safeguard)</b>";
   $("chipShutter").innerHTML = "shutter <b>" + shutterLabel(state.shutter) + "</b>";
-  $("chipDoppler").innerHTML = "doppler <b>" + (state.doppler ? "on" : "off") + "</b>";
+  $("chipDoppler").innerHTML = "doppler <b>" + (relOn("doppler") ? "on" : "off") + "</b>";
+  var relNow = relBetaVec();
+  $("chipGamma").innerHTML = "β <b>" + relNow.beta.toFixed(2) + "</b> · γ <b>" +
+    relNow.gamma.toFixed(3) + "</b>";
+  $("chipClocks").hidden = !relOn("clocks");
+  if (relOn("clocks"))
+    $("chipClocks").innerHTML = "clocks <b>you " + formatClock(playerClock) +
+      " · room " + formatClock(worldClock) + " (" +
+      (1/relNow.gamma).toFixed(2) + "×)</b>";
+  $("relReadout").innerHTML = state.relMaster
+    ? "β <b>" + relNow.beta.toFixed(2) + "</b> · γ <b>" + relNow.gamma.toFixed(3) +
+      "</b> · contract <b>" + (1/relNow.gamma).toFixed(3) + "</b>" +
+      (relOn("clocks") ? " · you <b>" + formatClock(playerClock) + "</b> room <b>" +
+        formatClock(worldClock) + "</b>" : "") +
+      (relNow.rawBeta > 0.99 ? " · β clamped 0.99 (FTL cheat)" : "")
+    : "relativistic effects <b>off</b> (master)";
+  $("relPanelReadout").innerHTML =
+    "actual β = speed/c <b>" + relNow.beta.toFixed(3) + "</b> (walk setting " +
+    state.beta.toFixed(2) + "c" + (relNow.rawBeta > 0.99 ? ", clamped from " +
+    relNow.rawBeta.toFixed(2) : "") + ")<br>" +
+    "γ = 1/√(1−β²) <b>" + relNow.gamma.toFixed(4) + "</b> · contraction 1/γ <b>" +
+    (1/relNow.gamma).toFixed(4) + "</b><br>" +
+    "room-clock rate 1/γ <b>" + (1/relNow.gamma).toFixed(4) + "×</b> · " +
+    "you <b>" + formatClock(playerClock) + "</b> · room <b>" +
+    formatClock(worldClock) + "</b><br>" +
+    "forward δ <b>" + dopplerDelta(relNow.beta, 1).toFixed(3) +
+    "</b> · searchlight δ³ <b>" +
+    Math.min(Math.pow(dopplerDelta(relNow.beta, 1),3),16).toFixed(2) + "×</b>" +
+    (state.approx ? "" : "<br>warp applies in <b>≈ Approximation</b> Eye model");
   $("chipArrows").innerHTML = "arrows <b>" + ((state.arrows||state.reveal) ? "on" : "off") + "</b>";
   $("chipPhotons").innerHTML = "photons <b>" + P.count.toLocaleString() +
     " / " + state.photonCap.toLocaleString() + "</b>";
@@ -3687,7 +4105,9 @@ function updateHUD(){
     ? state.impossible + " impossible photon" + (state.impossible===1?"":"s") + " eaten" : "";
   $("banner").textContent = state.reveal ? "✦ FROZEN · REVEALED"
                           : (state.approx && state.view==="eye")
-                            ? "≈ APPROXIMATION (IMAGE WARP)" + (effTimeScale()===0 ? " · ❄ FROZEN" : "")
+                            ? "≈ APPROXIMATION (IMAGE WARP)" +
+                              (state.relMaster ? " · ⚛ RELATIVISTIC" : "") +
+                              (effTimeScale()===0 ? " · ❄ FROZEN" : "")
                           : effTimeScale()===0 ? "❄ FROZEN"
                           : state.timeScale<0.999 ? "⏳ TIME " + timeScaleLabel(state.timeScale) : "";
 }
@@ -3786,7 +4206,28 @@ function wireToggle(id, get, set){
   });
 }
 wireToggle("arrowsToggle", function(){return state.arrows;}, function(v){ state.arrows=v; });
-wireToggle("dopplerToggle", function(){return state.doppler;}, function(v){ state.doppler=v; });
+/* relativistic effects: master + individual toggles, duplicated in the
+   on-screen bar and the Settings panel, always kept in sync, all live */
+function syncRelUI(){
+  Array.prototype.forEach.call(document.querySelectorAll("[data-rel]"), function(b){
+    b.setAttribute("aria-pressed", String(!!state[REL_KEYS[b.getAttribute("data-rel")]]));
+  });
+  $("relBar").classList.toggle("rel-off", !state.relMaster);
+}
+function setRelativistic(patch){
+  for (var k in patch) if (REL_KEYS[k]) state[REL_KEYS[k]] = !!patch[k];
+  syncRelUI();
+  captionCache = "";
+  updateHUD();
+}
+Array.prototype.forEach.call(document.querySelectorAll("[data-rel]"), function(b){
+  b.addEventListener("click", function(){
+    var key = b.getAttribute("data-rel");
+    var patch = {}; patch[key] = !state[REL_KEYS[key]];
+    setRelativistic(patch);
+    b.blur();
+  });
+});
 wireToggle("laserToggle", function(){return state.laserOn;}, function(v){ state.laserOn=v; });
 wireToggle("lampToggle", function(){return state.lampOn;}, function(v){ state.lampOn=v; });
 wireToggle("roomBoxToggle", function(){return state.roomBox;}, function(v){ state.roomBox=v; });
@@ -4013,11 +4454,24 @@ $("cSlider").addEventListener("input", function(e){
   $("cVal").textContent = "c = " + mult(state.cMult);
   updateHUD();
 });
-$("walkSlider").addEventListener("input", function(e){
-  state.beta = logFromSlider(parseFloat(e.target.value), 0.005, 2.5);
+function setBeta(v){
+  state.beta = clamp(v, 0.005, 2.5);
+  $("walkSlider").value = sliderForLog(state.beta, 0.005, 2.5);
   $("walkVal").textContent = state.beta.toFixed(2) + " c" +
     (state.beta > 1 ? " · faster than light (cheat)" : "");
+  Array.prototype.forEach.call($("betaPresets").children, function(b){
+    b.setAttribute("aria-pressed",
+      String(Math.abs(parseFloat(b.getAttribute("data-beta"))-state.beta) < 0.001));
+  });
   updateHUD();
+}
+$("walkSlider").addEventListener("input", function(e){
+  setBeta(logFromSlider(parseFloat(e.target.value), 0.005, 2.5));
+});
+Array.prototype.forEach.call($("betaPresets").children, function(b){
+  b.addEventListener("click", function(){
+    setBeta(parseFloat(b.getAttribute("data-beta"))); b.blur();
+  });
 });
 function syncLaserSliders(){
   var yawDeg = Math.round(((laser.yaw*180/Math.PI)+540)%360-180);
@@ -4167,7 +4621,12 @@ function updateCaption(){
           : backwardComp() > 0.25
             ? "<b>≈ Approximation (image warp):</b> frozen, walking forward through the suspended field — the warped image paints and distorts as you intercept light, revealing the scene progressively. Honest photons is the real interception model."
             : "<b>≈ Approximation (image warp):</b> frozen, still or turning — the held image stays world-locked and fades over your shutter time (" + shutterLabel(state.shutter) + ") to true black. Walk forward to paint.")
-      : "<b>≈ Approximation (image warp):</b> rendered scene warped through the lens mapping — a comparison/performance mode, <b>not</b> simulated photons. Honest photons (Eye model switch under the stage) is the reference.";
+      : "<b>≈ Approximation (image warp):</b> rendered scene warped through the lens mapping — a comparison/performance mode, <b>not</b> simulated photons." +
+        (state.relMaster
+          ? " <b>⚛ Relativistic effects on</b> (OpenRelativity vertex warp — walk fast, 0.6c/0.9c presets in Settings, to see Lorentz contraction, aberration, searchlight" +
+            (relOn("doppler") ? ", Doppler" : "") + "; toggles in the bar below)."
+          : " Relativistic effects are off (master toggle in the bar below).") +
+        " Honest photons (Eye model switch under the stage) is the reference.";
     if (html !== captionCache){ captionCache = html; $("caption").innerHTML = html; }
     return;
   }
@@ -4306,6 +4765,8 @@ function frame(now, xrFrame){
       updateGrab();
       updateAimPrompt();
     }
+    updateRelClocks(dt, eff); /* proper time vs room clock at 1/gamma */
+    if (relOn("clocks")) drawWallClock(false);
     checkAbsorption();
     /* retinal decay runs on wall-clock time, so the shutter fade keeps
        its e^(-t/tau) timing even if the frame rate dips */
@@ -4913,6 +5374,8 @@ if (THREE_OK){
 syncLaserSliders();
 syncMirrorUI();
 syncCapUI();
+syncRelUI();
+setBeta(state.beta);
 setTimeScale(1);
 setRecon(1);
 $("shutterSlider").value = sliderFromShutter(state.shutter);
@@ -4929,6 +5392,20 @@ detectAr();
 window.ChronosOptics = { state: state, player: player, photons: P,
   mirrors: mirrors, lamp: lamp, laser: laser, projector: projector,
   setTimeScale: setTimeScale, setRecon: setRecon, setFrozen: setFrozen, setApprox: setApprox,
+  setBeta: setBeta, setRelativistic: setRelativistic,
+  relativity: { gammaOf: gammaOf, contractionOf: contractionOf,
+    dopplerDelta: dopplerDelta, dopplerLambda: dopplerLambda,
+    aberrationAngleDeg: aberrationAngleDeg, spectralShiftRGB: spectralShiftRGB },
+  relInfo: function(){
+    var rel = relBetaVec();
+    return { beta: rel.beta, rawBeta: rel.rawBeta, gamma: rel.gamma,
+             contraction: 1/rel.gamma, clockRate: 1/rel.gamma,
+             playerClock: playerClock, worldClock: worldClock,
+             master: state.relMaster, lorentz: relOn("lorentz"),
+             aberration: relOn("aberration"), searchlight: relOn("searchlight"),
+             clocks: relOn("clocks"), doppler: relOn("doppler"),
+             approxRelMode: AB.lastRelMode || 0 };
+  },
   setView: setView, setMode: setMode, setShutter: setShutter,
   updateRetina: updateRetina, retinaMean: retinaMean, retinaMax: retinaMax,
   retinaLitFraction: retinaLitFraction, updateApprox: updateApprox,
