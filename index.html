@@ -672,7 +672,7 @@
         <input type="range" id="photonSizeSlider" min="0" max="1000" step="1" value="547">
         <label for="photonBrightSlider">Photon brightness <span class="val" id="photonBrightVal">1.0×</span></label>
         <input type="range" id="photonBrightSlider" min="0" max="1000" step="1" value="566">
-        <div class="hint">Emission sliders are logarithmic, 0 to 40× (0 at the far left). Crank emission up and slow time down: the field fills with suspended light you can walk through. The backlight makes every region of the projected image throw its own photons — dense, and yes, heavy. Photon size runs 0.05×–12×, brightness 0.02×–20×.</div>
+        <div class="hint">Emission sliders are logarithmic, 0 to 40× (0 at the far left). Crank emission up and slow time down: the field fills with suspended light you can walk through. The backlight makes every region of the projected image throw its own photons — dense, and yes, heavy. Photon size runs 0.05×–12×, brightness 0.02×–20×. In Eye view every absorbed photon paints the <b>same-size dot</b> — one fixed angular splat on the retina, whatever the photon's source, distance, or kind; photon size scales all dots together, and nearer things read nearer by covering more bearings, not by fatter dots.</div>
       </div>
 
       <div class="ctl">
@@ -2003,12 +2003,30 @@ function retinaVignette(theta){
    unit bearing the photon is perceived at (raw interception bearing, or
    the reconstructed source bearing — the caller blends). The lens maps
    that bearing to a retinal cell; the photon's energy spreads over a
-   small Gaussian kernel of neighbouring cells (optical blur / receptor
-   pooling) and each cell moves partway toward the photon's color:
+   small kernel of neighbouring cells (optical blur / receptor pooling)
+   and each cell moves partway toward the photon's color:
    cell += (photonColor - cell) * weight. Overlapping photons from one
    surface therefore converge to that surface's color instead of blowing
    out, and the coherent image is nothing but accumulated absorbed-photon
-   density — no scene render underneath, ever. */
+   density — no scene render underneath, ever.
+
+   EVERY dot is the same angular size. One absorbed photon bundle is one
+   receptor-pooling event: its splat radius is a fixed angle on the
+   retina (SPLAT_RAD, scaled only by the user's photon-size slider, which
+   scales all dots together) — never by source kind, source distance,
+   interception distance, raw-vs-reconstructed blend, or frozen-vs-flowing.
+   Distance and kind may change a dot's brightness (weight) and bearing,
+   not its size; a nearer surface reads nearer because its photons land
+   over a wider spread of bearings, not because each dot is fatter. The
+   kernel has a flat plateau with a narrow rim so a brighter dot does not
+   bloom into a visibly larger one either. (The radiusCells parameter is
+   kept for call-site compatibility and deliberately ignored.) */
+var SPLAT_RAD = 0.028; /* fixed angular splat radius, radians on the retina */
+function depositRadiusCells(){
+  ensureRetinaBuffer();
+  var focal = ar.active ? eyeFocal(RB.w, RB.h) : lensFocalTheta(RB.w, RB.h);
+  return clamp(focal * SPLAT_RAD * state.photonSize, 1.2, RB.h*0.25);
+}
 function depositPhoton(rgb, bf, br, bu, radiusCells, weight){
   if (weight <= 0.003) return;
   ensureRetinaBuffer();
@@ -2017,7 +2035,7 @@ function depositPhoton(rgb, bf, br, bu, radiusCells, weight){
   var cx = proj[0], cy = proj[1];
   var vig = ar.active ? 1 : 0.45 + 0.55*retinaVignette(proj[2]);
   var tr = rgb[0]*vig, tg = rgb[1]*vig, tb = rgb[2]*vig;
-  var R = Math.max(0.8, radiusCells);
+  var R = depositRadiusCells(); /* uniform angular size, always */
   var x0 = Math.max(0, Math.floor(cx-R)), x1 = Math.min(RB.w-1, Math.ceil(cx+R));
   var y0 = Math.max(0, Math.floor(cy-R)), y1 = Math.min(RB.h-1, Math.ceil(cy+R));
   var data = RB.data, invR2 = 1/(R*R);
@@ -2027,7 +2045,10 @@ function depositPhoton(rgb, bf, br, bu, radiusCells, weight){
       var dx = x+0.5-cx;
       var d2 = (dx*dx+dy*dy)*invR2;
       if (d2 > 1) continue;
-      var w = weight*(RB.boost||1)*Math.exp(-1.6*d2);
+      /* flat plateau (d < 0.85R) + narrow linear rim: footprint stays R
+         whatever the deposit weight, so brightness never reads as size */
+      var shape = d2 < 0.7225 ? 1 : 1 - (Math.sqrt(d2)-0.85)/0.15;
+      var w = weight*(RB.boost||1)*shape;
       if (w > 0.92) w = 0.92;
       var o = (y*RB.w+x)*3;
       data[o]   += (tr-data[o])*w;
@@ -2247,44 +2268,51 @@ function updateApprox(dt){
         and dragging stay live/omniscient.) syncDevices first, THEN hide:
         syncDevices sets photon visibility for God view and would
         otherwise un-hide the whole photon field into the warp source. */
+  /* The snapshot swap is exception-safe: if anything in the render
+     throws (WebGL context loss, a bad texture), the live scene MUST be
+     restored — leaving the snapshot swapped in would make every later
+     drag mutate the snapshot itself, permanently teaching the frozen
+     eye the mirror's new location. */
   var snapOn = perceptionSceneOn();
-  syncDevices(); /* meshes/lights at perception positions (snapshot if frozen) */
-  var liveTexImage = null;
-  if (snapOn && screenTex && frozenSnap.patternCanvas &&
-      screenTex.image !== frozenSnap.patternCanvas){
-    liveTexImage = screenTex.image;
-    screenTex.image = frozenSnap.patternCanvas;
-    screenTex.needsUpdate = true;
-  }
-  if (!warpHideList){
-    warpHideList = [];
-    scene.traverse(function(o){ if (o.isSprite) warpHideList.push(o); });
-    [photonPoints, streakLines, arrowLines, haloPoints,
-     aimHandle, aimLine, highlightRing].forEach(function(o){
-       if (o) warpHideList.push(o);
-     });
-  }
-  var hidden = [];
-  for (var hi2=0;hi2<warpHideList.length;hi2++){
-    var ho = warpHideList[hi2];
-    if (ho.visible){ ho.visible = false; hidden.push(ho); }
-  }
+  var liveTexImage = null, hidden = [];
   var w = RB.w, h = RB.h;
-  camera.position.set(player.x, player.y, player.z);
-  camera.rotation.y = -player.yaw - Math.PI/2;
-  camera.rotation.x = player.pitch;
-  camera.aspect = w/h;
-  camera.fov = godFovY(camera.aspect);
-  camera.updateProjectionMatrix();
-  renderer.render(scene, camera);
-  for (var hi=0;hi<hidden.length;hi++) hidden[hi].visible = true;
-  if (liveTexImage){
-    screenTex.image = liveTexImage;
-    screenTex.needsUpdate = true;
-  }
-  if (snapOn){
-    perceptionSceneOff();
-    syncDevices(); /* God view / interaction back to live device positions */
+  try {
+    syncDevices(); /* meshes/lights at perception positions (snapshot if frozen) */
+    if (snapOn && screenTex && frozenSnap.patternCanvas &&
+        screenTex.image !== frozenSnap.patternCanvas){
+      liveTexImage = screenTex.image;
+      screenTex.image = frozenSnap.patternCanvas;
+      screenTex.needsUpdate = true;
+    }
+    if (!warpHideList){
+      warpHideList = [];
+      scene.traverse(function(o){ if (o.isSprite) warpHideList.push(o); });
+      [photonPoints, streakLines, arrowLines, haloPoints,
+       aimHandle, aimLine, highlightRing].forEach(function(o){
+         if (o) warpHideList.push(o);
+       });
+    }
+    for (var hi2=0;hi2<warpHideList.length;hi2++){
+      var ho = warpHideList[hi2];
+      if (ho.visible){ ho.visible = false; hidden.push(ho); }
+    }
+    camera.position.set(player.x, player.y, player.z);
+    camera.rotation.y = -player.yaw - Math.PI/2;
+    camera.rotation.x = player.pitch;
+    camera.aspect = w/h;
+    camera.fov = godFovY(camera.aspect);
+    camera.updateProjectionMatrix();
+    renderer.render(scene, camera);
+  } finally {
+    for (var hi=0;hi<hidden.length;hi++) hidden[hi].visible = true;
+    if (liveTexImage){
+      screenTex.image = liveTexImage;
+      screenTex.needsUpdate = true;
+    }
+    if (snapOn){
+      perceptionSceneOff();
+      syncDevices(); /* God view / interaction back to live device positions */
+    }
   }
   if (warpSrc.width !== w || warpSrc.height !== h){ warpSrc.width = w; warpSrc.height = h; }
   var wctx = warpSrc.getContext("2d", { willReadFrequently: true });
@@ -2517,36 +2545,19 @@ function absorb(i, forward, rightC, upC, dist){
       if (occ && occ.t < od-0.18) alphaScale *= (1-recon);
     }
   }
-  /* deposit size: raw = fat interception blob (nearer = bigger), which is
-     what makes Raw read as confetti. Reconstructed eye-bound = fixed solid
-     angle per sample (uniform angular density, so constant retinal size;
-     density slider trades size for fineness). Other reconstructed =
-     physical surface patch, angular size ~ 1/distance. */
+  /* Dot SIZE is uniform (see depositPhoton: one fixed angular splat for
+     every absorbed photon, whatever its kind, source distance, or
+     raw/reconstructed blend — raw reads as confetti by bearing, not by
+     fat blobs). What varies here is only deposit STRENGTH: a frozen
+     interception is a bundle representing far more real flux than one
+     flowing sample, so it paints stronger (not bigger) — that, plus the
+     dense suspended field, is what makes a frozen forward walk build a
+     substantial image instead of a few fading specks. */
   ensureRetinaBuffer();
-  var focalCells = eyeFocal(RB.w, RB.h);
-  var rawR = RB.h * (kind===1 ? 0.016 : 0.026) * state.photonSize *
-             (1.15 - clamp(dist,0,state.eyeR)/state.eyeR*0.35);
-  var reconR;
-  if (P.aim[i])
-    reconR = RB.h * 0.013 * state.photonSize *
-             clamp(1/Math.sqrt(Math.max(0.05,state.roomDensity)), 0.4, 2.2);
-  else {
-    var patch = kind===1 ? 0.045 : kind===0 ? 0.09 : kind===2 ? 0.10 : 0.17;
-    reconR = clamp(focalCells*patch/Math.max(od,0.3),
-                   RB.h*0.005, RB.h*0.07) * state.photonSize;
-  }
-  var radiusCells = lerp(rawR, reconR, recon);
-  /* frozen interception: each suspended photon you walk into is a bundle
-     representing far more real flux than one flowing sample, so it paints
-     a bigger, stronger splat — this, plus the dense suspended field, is
-     what makes a frozen forward walk build a substantial image instead
-     of a few fading specks */
   var frozenIntercept = effTimeScale() === 0;
-  if (frozenIntercept) radiusCells *= 2.3;
-  radiusCells = Math.min(radiusCells, RB.h*0.09);
   var weight = (kind===1 ? 0.95 : 0.6) * state.photonBright * state.retinalGain *
                alphaScale * lerp(0.55, 1, recon) * (frozenIntercept ? 2.2 : 1);
-  depositPhoton(pc.rgb, bf, br, bu, radiusCells, clamp(weight, 0, 1));
+  depositPhoton(pc.rgb, bf, br, bu, 0, clamp(weight, 0, 1));
   lastAbsorbAt = performance.now(); stripCleared = false;
 
   /* retina strip + perceived canvas: drawn for a sample of absorptions
@@ -2597,11 +2608,8 @@ function absorb(i, forward, rightC, upC, dist){
   }
   pctx.globalCompositeOperation = "source-over";
   pctx.fillStyle = rgbStr(pc.rgb, 0.88);
-  if (kind===2){
-    pctx.beginPath(); pctx.ellipse(px,py,7,2.6,0,0,2*Math.PI); pctx.fill();
-  } else {
-    pctx.beginPath(); pctx.arc(px,py,3.4,0,2*Math.PI); pctx.fill();
-  }
+  /* same uniform dot for every kind, matching the retinal splat */
+  pctx.beginPath(); pctx.arc(px,py,3.4,0,2*Math.PI); pctx.fill();
 
   state.absorbed++;
   /* radial > 0: the photon was moving away from where your eye is */
@@ -3998,9 +4006,15 @@ function setMode(mode){
     else { player.x = -3.5; player.z = 2.8; player.yaw = -0.55; }
   }
   prewarm(ar.active ? 0.8 : 1.0);
-  /* a mode switch is a scene reset (field cleared, player teleported),
-     not a device move: if time is stopped, the new scene is the frozen one */
-  if (effTimeScale() === 0) frozenSnap = captureFrozenScene();
+  /* A mode switch while time is stopped must NOT refresh the frozen
+     snapshot: recapturing here (the old code did) taught the eye about
+     every device move made since the freeze, so a mirror dragged while
+     frozen popped into Eye view at its new location the moment the mode
+     was toggled. The snapshot is only ever captured when time stops and
+     dropped when it resumes. While frozen, God view shows the new mode;
+     both Eye models keep perceiving the scene as it was when time
+     stopped (prewarm above repopulates the cleared field from that
+     snapshot) until unfreeze lets new light arrive. */
   syncArBar();
   updateHUD();
 }
@@ -4048,17 +4062,33 @@ function syncExplain(){
 /* pre-fill the room with light so the field (and your retina) is alive on arrival */
 function prewarm(seconds){
   var dt = 1/30, steps = Math.round(seconds/dt);
-  /* populate the field even if time is frozen/slowed (e.g. entering AR
-     already frozen): photons are emitted and stepped, then hang there */
+  /* Populate the field even if time is frozen/slowed (e.g. entering AR
+     already frozen): photons are emitted and stepped, then hang there.
+     BUT while time is stopped this must not become a perception leak:
+     emission samples the FROZEN SNAPSHOT scene (a device moved while
+     frozen contributes no photons from its new location), and nothing
+     is absorbed or deposited — standing still in frozen time stays
+     dark, and the held retinal image is not decayed by a setup step.
+     The primed photons simply hang in the field for a forward walk to
+     intercept. (The old code unfroze internally and absorbed from the
+     live scene, painting a moved mirror straight into the eye.) */
+  var frozen = effTimeScale() === 0;
   var wasFrozen = state.frozen, wasScale = state.timeScale;
-  state.frozen = false; state.timeScale = 1;
-  for (var i=0;i<steps;i++){
-    emit(dt); stepPhotons(dt); checkAbsorption(); fadeEye(dt);
-    if (P.count > state.photonCap*0.85) break; /* field full: stop priming */
-  }
-  state.frozen = wasFrozen; state.timeScale = wasScale;
-  /* no primed image: whatever is on the retina got there by absorption
-     during the prewarm itself (skipped while frozen — stillness is dark) */
+  var run = function(){
+    state.frozen = false; state.timeScale = 1;
+    for (var i=0;i<steps;i++){
+      emit(dt); stepPhotons(dt);
+      if (!frozen){ checkAbsorption(); fadeEye(dt); }
+      if (P.count > state.photonCap*0.85) break; /* field full: stop priming */
+    }
+    state.frozen = wasFrozen; state.timeScale = wasScale;
+  };
+  /* perceptionSceneOn keys off effTimeScale(), so swap the snapshot in
+     BEFORE the internal unfreeze above; it stays swapped for the whole
+     priming run and is restored after, whatever happens inside */
+  if (frozen && perceptionSceneOn()){
+    try { run(); } finally { perceptionSceneOff(); }
+  } else run();
 }
 
 /* caption: makes the perception rules obvious moment to moment */
@@ -4842,6 +4872,7 @@ window.ChronosOptics = { state: state, player: player, photons: P,
                                    mean: retinaMean(),
                                    lit: retinaLitFraction() }; },
   retinaBuffer: RB, depositPhoton: depositPhoton,
+  depositRadiusCells: depositRadiusCells, splatRad: SPLAT_RAD,
   lensProject: lensProject, diffuseDir: diffuseDir,
   traceRadiance: traceRadiance, shadeDiffuse: shadeDiffuse,
   spawn: spawn, stepPhotons: stepPhotons, checkAbsorption: checkAbsorption,
