@@ -631,6 +631,19 @@
         <div class="hint">How big your eye's interception sphere is (0.05–2.5 m, log) and how hard each absorbed photon paints (0.05×–30×). Bigger aperture + higher gain = frozen walks paint faster and fuller; tiny aperture + low gain = you have to hunt for individual photons. Each simulated photon stands for a bundle of real ones, so these are really "how much light one bundle represents".</div>
       </div>
 
+      <div class="ctl">
+        <label for="photonSizeSlider">👁 Eye-view dot size (photon size) <span class="val" id="photonSizeVal">1.0×</span></label>
+        <input type="range" id="photonSizeSlider" min="0" max="1000" step="1" value="606" aria-label="Eye-view dot size, logarithmic from pinpoint to huge">
+        <div class="preset-row" id="photonSizePresets">
+          <button data-size="0.01" aria-pressed="false">Pinpoint</button>
+          <button data-size="0.1" aria-pressed="false">Fine</button>
+          <button data-size="1" aria-pressed="true">Default</button>
+          <button data-size="6" aria-pressed="false">Large</button>
+          <button data-size="20" aria-pressed="false">Huge</button>
+        </div>
+        <div class="hint">Logarithmic, <b>0.01×–20×</b>, applies <b>live</b> to every new dot. Far left is near-<b>pinpoint</b> (a single retinal cell); far right is huge blobs. The default dot is now much smaller than before. Every absorbed photon paints the <b>same-size dot</b> at any setting — one fixed angular splat on the retina, whatever the photon's source, distance, or kind; this slider scales all dots together (Eye view, the perceived-image panel, and God-view photon points), and nearer things read nearer by covering more bearings, not by fatter dots. Smaller dots = finer, grainier image; crank density/gain if it gets too sparse.</div>
+      </div>
+
       <div class="toggles">
         <button class="toggle" id="arrowsToggle" aria-pressed="false"><span class="dot"></span>Direction arrows</button>
         <button class="toggle" id="dopplerToggle" aria-pressed="false"><span class="dot"></span>Doppler shift</button>
@@ -668,11 +681,9 @@
         <input type="range" id="projRateSlider" min="0" max="1000" step="1" value="555">
         <label for="backlightRateSlider">Backlight emission (per image region) <span class="val" id="backlightRateVal">100%</span></label>
         <input type="range" id="backlightRateSlider" min="0" max="1000" step="1" value="555">
-        <label for="photonSizeSlider">Photon size <span class="val" id="photonSizeVal">1.0×</span></label>
-        <input type="range" id="photonSizeSlider" min="0" max="1000" step="1" value="547">
         <label for="photonBrightSlider">Photon brightness <span class="val" id="photonBrightVal">1.0×</span></label>
         <input type="range" id="photonBrightSlider" min="0" max="1000" step="1" value="566">
-        <div class="hint">Emission sliders are logarithmic, 0 to 40× (0 at the far left). Crank emission up and slow time down: the field fills with suspended light you can walk through. The backlight makes every region of the projected image throw its own photons — dense, and yes, heavy. Photon size runs 0.05×–12×, brightness 0.02×–20×. In Eye view every absorbed photon paints the <b>same-size dot</b> — one fixed angular splat on the retina, whatever the photon's source, distance, or kind; photon size scales all dots together, and nearer things read nearer by covering more bearings, not by fatter dots.</div>
+        <div class="hint">Emission sliders are logarithmic, 0 to 40× (0 at the far left). Crank emission up and slow time down: the field fills with suspended light you can walk through. The backlight makes every region of the projected image throw its own photons — dense, and yes, heavy. Photon brightness runs 0.02×–20×. Dot size has its own control above.</div>
       </div>
 
       <div class="ctl">
@@ -2021,11 +2032,23 @@ function retinaVignette(theta){
    kernel has a flat plateau with a narrow rim so a brighter dot does not
    bloom into a visibly larger one either. (The radiusCells parameter is
    kept for call-site compatibility and deliberately ignored.) */
-var SPLAT_RAD = 0.028; /* fixed angular splat radius, radians on the retina */
+var SPLAT_RAD = 0.011; /* fixed angular splat radius at 1x, radians on the
+   retina — deliberately much smaller than the old 0.028 (under 40% of the
+   radius, ~15% of the area): the dots were too big */
+var PHOTON_SIZE_MIN = 0.01, PHOTON_SIZE_MAX = 20; /* log slider range:
+   0.01x = near-pinpoint (sub-cell), 20x = huge blobs */
 function depositRadiusCells(){
   ensureRetinaBuffer();
   var focal = ar.active ? eyeFocal(RB.w, RB.h) : lensFocalTheta(RB.w, RB.h);
-  return clamp(focal * SPLAT_RAD * state.photonSize, 1.2, RB.h*0.25);
+  /* NO fat minimum clamp: the old 1.2-cell floor silently ate the whole
+     bottom of the size slider, so "smaller" did nothing. The floor now
+     only guards against a zero/negative radius; sub-cell radii deposit
+     as a pinpoint (see depositPhoton). */
+  return clamp(focal * SPLAT_RAD * state.photonSize, 0.02, RB.h*0.25);
+}
+/* perceived-image panel dots follow the same slider, same uniform size */
+function perceivedDotRadius(){
+  return clamp(1.5 * state.photonSize, 0.35, 36);
 }
 function depositPhoton(rgb, bf, br, bu, radiusCells, weight){
   if (weight <= 0.003) return;
@@ -2036,6 +2059,28 @@ function depositPhoton(rgb, bf, br, bu, radiusCells, weight){
   var vig = ar.active ? 1 : 0.45 + 0.55*retinaVignette(proj[2]);
   var tr = rgb[0]*vig, tg = rgb[1]*vig, tb = rgb[2]*vig;
   var R = depositRadiusCells(); /* uniform angular size, always */
+  if (R < 0.8){
+    /* pinpoint: the splat is smaller than one retinal cell, so deposit
+       bilinearly into the nearest cells instead of a kernel loop whose
+       d2>1 test could miss every cell centre and paint nothing at all.
+       Footprint stays ~one cell however far left the slider goes. */
+    var gx = cx-0.5, gy = cy-0.5;
+    var ix = Math.floor(gx), iy = Math.floor(gy);
+    var fx = gx-ix, fy = gy-iy;
+    for (var j=0;j<2;j++) for (var i2=0;i2<2;i2++){
+      var xx = ix+i2, yy = iy+j;
+      if (xx < 0 || xx >= RB.w || yy < 0 || yy >= RB.h) continue;
+      var shape = (i2 ? fx : 1-fx) * (j ? fy : 1-fy);
+      if (shape <= 0) continue;
+      var wgt = weight*(RB.boost||1)*shape;
+      if (wgt > 0.92) wgt = 0.92;
+      var oo = (yy*RB.w+xx)*3;
+      RB.data[oo]   += (tr-RB.data[oo])*wgt;
+      RB.data[oo+1] += (tg-RB.data[oo+1])*wgt;
+      RB.data[oo+2] += (tb-RB.data[oo+2])*wgt;
+    }
+    return;
+  }
   var x0 = Math.max(0, Math.floor(cx-R)), x1 = Math.min(RB.w-1, Math.ceil(cx+R));
   var y0 = Math.max(0, Math.floor(cy-R)), y1 = Math.min(RB.h-1, Math.ceil(cy+R));
   var data = RB.data, invR2 = 1/(R*R);
@@ -2608,8 +2653,9 @@ function absorb(i, forward, rightC, upC, dist){
   }
   pctx.globalCompositeOperation = "source-over";
   pctx.fillStyle = rgbStr(pc.rgb, 0.88);
-  /* same uniform dot for every kind, matching the retinal splat */
-  pctx.beginPath(); pctx.arc(px,py,3.4,0,2*Math.PI); pctx.fill();
+  /* same uniform dot for every kind, scaled by the dot-size slider
+     exactly like the retinal splat (was a fixed 3.4px, ignoring it) */
+  pctx.beginPath(); pctx.arc(px,py,perceivedDotRadius(),0,2*Math.PI); pctx.fill();
 
   state.absorbed++;
   /* radial > 0: the photon was moving away from where your eye is */
@@ -3823,7 +3869,26 @@ wireRateLog("lampRateSlider","lampRateVal",function(v){state.lampRate=v;});
 wireRateLog("laserRateSlider","laserRateVal",function(v){state.laserRate=v;});
 wireRateLog("projRateSlider","projRateVal",function(v){state.projRate=v;});
 wireRateLog("backlightRateSlider","backlightRateVal",function(v){state.backlightRate=v;});
-wireLog("photonSizeSlider","photonSizeVal",0.05,12,function(v){state.photonSize=v;},mult);
+function setPhotonSize(v){
+  state.photonSize = clamp(v, PHOTON_SIZE_MIN, PHOTON_SIZE_MAX);
+  $("photonSizeSlider").value =
+    sliderForLog(state.photonSize, PHOTON_SIZE_MIN, PHOTON_SIZE_MAX);
+  $("photonSizeVal").textContent = mult(state.photonSize);
+  Array.prototype.forEach.call($("photonSizePresets").children, function(b){
+    b.setAttribute("aria-pressed",
+      String(Math.abs(parseFloat(b.getAttribute("data-size")) - state.photonSize) < 1e-9));
+  });
+}
+$("photonSizeSlider").addEventListener("input", function(e){
+  setPhotonSize(logFromSlider(parseFloat(e.target.value),
+                              PHOTON_SIZE_MIN, PHOTON_SIZE_MAX));
+});
+Array.prototype.forEach.call($("photonSizePresets").children, function(b){
+  b.addEventListener("click", function(){
+    setPhotonSize(parseFloat(b.getAttribute("data-size"))); b.blur();
+  });
+});
+setPhotonSize(state.photonSize);
 wireLog("photonBrightSlider","photonBrightVal",0.02,20,function(v){state.photonBright=v;},mult);
 wireLog("roomDensitySlider","roomDensityVal",0.02,30,function(v){state.roomDensity=v;},mult,
   function(){ if (effTimeScale()===0) seedFrozenField(true); });
@@ -4873,6 +4938,8 @@ window.ChronosOptics = { state: state, player: player, photons: P,
                                    lit: retinaLitFraction() }; },
   retinaBuffer: RB, depositPhoton: depositPhoton,
   depositRadiusCells: depositRadiusCells, splatRad: SPLAT_RAD,
+  setPhotonSize: setPhotonSize, perceivedDotRadius: perceivedDotRadius,
+  photonSizeRange: [PHOTON_SIZE_MIN, PHOTON_SIZE_MAX],
   lensProject: lensProject, diffuseDir: diffuseDir,
   traceRadiance: traceRadiance, shadeDiffuse: shadeDiffuse,
   spawn: spawn, stepPhotons: stepPhotons, checkAbsorption: checkAbsorption,
