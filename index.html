@@ -15,28 +15,93 @@
     --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
     --sans: "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif;
   }
-  html{ background:var(--bg); }
+  html{ background:var(--bg); height:100%; }
   body{
     margin:0; background:var(--bg); color:var(--ink); font-family:var(--sans);
+    height:100vh; height:100dvh; overflow:hidden;
+    display:flex; flex-direction:column;
     padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
     -webkit-tap-highlight-color:transparent;
+    --dock-w:min(372px, calc(100vw - 24px));
   }
   button{ font-family:inherit; cursor:pointer; min-height:2.5rem; }
   [hidden]{ display:none !important; }
+  /* The stage owns the whole viewport. The settings dock reserves space
+     beside (desktop) or below (phone) it, so the simulation shrinks to
+     fit instead of scrolling off-page: adjust a slider, watch it live. */
   .layout{
-    display:grid; gap:14px; padding:14px; max-width:1520px; margin:0 auto;
-    grid-template-columns:minmax(0,1fr) 352px;
-    grid-template-areas:"stage side";
-    align-items:start;
+    flex:1 1 auto; min-height:0; width:100%; padding:12px;
+    transition:padding .3s ease;
   }
-  .stage{ grid-area:stage; min-width:0; }
-  .side{ grid-area:side; display:flex; flex-direction:column; gap:14px; min-width:0; }
+  body.settings-open .layout{ padding-right:calc(var(--dock-w) + 24px); }
+  .stage{ display:flex; flex-direction:column; height:100%; min-height:0; min-width:0; }
+
+  /* ---------- settings dock ---------- */
+  .settings-dock{
+    position:fixed; z-index:45; top:12px; right:12px;
+    bottom:calc(12px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    width:var(--dock-w);
+    display:flex; flex-direction:column; gap:12px;
+    overflow-y:auto; overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch; touch-action:pan-y;
+    padding:0 12px 12px;
+    background:rgba(9,14,26,.88);
+    backdrop-filter:blur(16px) saturate(1.25);
+    -webkit-backdrop-filter:blur(16px) saturate(1.25);
+    border:1px solid rgba(87,140,200,.38); border-radius:18px;
+    box-shadow:0 22px 60px rgba(0,0,0,.55);
+    transform:translateX(calc(100% + 28px)); visibility:hidden;
+    transition:transform .3s ease, visibility 0s linear .3s;
+    scrollbar-width:thin; scrollbar-color:#2c4a73 transparent;
+  }
+  body.settings-open .settings-dock{
+    transform:none; visibility:visible; transition:transform .3s ease;
+  }
+  body.dock-init .settings-dock, body.dock-init .layout{ transition:none !important; }
+  .settings-dock > *{ flex:none; }
+  .settings-dock .panel{ background:rgba(16,24,42,.72); }
+  .settings-dock .panel.controls{ order:1; }
+  .settings-dock .retina-panel{ order:2; }
+  .settings-dock .perceived-panel{ order:3; }
+  .settings-dock .foot{ order:4; }
+  .dock-head{
+    order:0; position:sticky; top:0; z-index:3;
+    margin:0 -12px; padding:11px 14px 10px;
+    display:flex; align-items:center; gap:10px;
+    background:rgba(9,14,26,.96); backdrop-filter:blur(16px);
+    -webkit-backdrop-filter:blur(16px);
+    border-bottom:1px solid var(--line); border-radius:18px 18px 0 0;
+  }
+  .dock-head h2{ margin:0; font-size:1rem; font-weight:700; }
+  .dock-live{
+    display:inline-flex; align-items:center; gap:6px;
+    font-family:var(--mono); font-size:.7rem; font-weight:700;
+    letter-spacing:.08em; text-transform:uppercase; color:var(--cyan);
+    border:1px solid rgba(87,230,255,.45); border-radius:999px; padding:3px 9px;
+  }
+  .dock-live .live-dot{
+    width:7px; height:7px; border-radius:50%; background:var(--cyan);
+    box-shadow:0 0 8px rgba(87,230,255,.9);
+  }
+  .dock-note{ font-size:.78rem; color:var(--dim); }
+  #settingsHideBtn{
+    margin-left:auto; border:1px solid var(--line); background:var(--panel2);
+    color:var(--ink); border-radius:10px; padding:7px 13px;
+    font-size:.86rem; font-weight:700; min-height:2.4rem;
+  }
+  #settingsHideBtn:hover{ border-color:#35507f; }
+  body.settings-open #settingsBtn{
+    background:#173a52; border-color:#2c7a9e; color:#d8f6ff;
+  }
+  @media (prefers-reduced-motion: reduce){
+    .settings-dock, .layout{ transition:none !important; }
+  }
 
   /* ---------- stage: eye view + god view ---------- */
   .stage-wrap{
     position:relative; border:1px solid var(--line); border-radius:16px; overflow:hidden;
     background:#000; box-shadow:0 18px 50px rgba(0,0,0,.5);
-    aspect-ratio:16/10; touch-action:none; user-select:none; -webkit-user-select:none;
+    flex:1 1 auto; min-height:0; touch-action:none; user-select:none; -webkit-user-select:none;
   }
   body.frozen .stage-wrap{ border-color:#2c5a78; box-shadow:0 0 0 1px rgba(87,230,255,.25), 0 18px 50px rgba(0,0,0,.5); }
   body.reveal .stage-wrap{ border-color:#7a2c63; box-shadow:0 0 0 1px rgba(255,95,210,.35), 0 18px 50px rgba(0,0,0,.5); }
@@ -162,7 +227,7 @@
   }
   .explain .start:hover{ background:#8df0ff; }
 
-  .actionbar{ display:flex; flex-wrap:wrap; gap:9px; margin-top:12px; }
+  .actionbar{ flex:none; display:flex; flex-wrap:wrap; gap:9px; margin-top:11px; }
   .btn{
     border:1px solid var(--line); background:var(--panel2); color:var(--ink);
     border-radius:11px; padding:9px 15px; font-size:.92rem; font-weight:600;
@@ -176,7 +241,7 @@
   body.reveal #revealBtn{ background:var(--magenta); border-color:var(--magenta); color:#2e0422; }
   body.reveal #revealBtn .key{ color:#6e0f52; }
 
-  .hud{ display:flex; flex-wrap:wrap; gap:7px; margin-top:11px; }
+  .hud{ flex:none; display:flex; flex-wrap:wrap; gap:7px; margin-top:10px; }
   .chip{
     font-family:var(--mono); font-size:.73rem; color:var(--dim);
     border:1px solid var(--line); border-radius:999px; padding:5px 11px; background:var(--panel);
@@ -186,7 +251,7 @@
   .chip.hot b{ color:var(--ice); }
   .chip.mag b{ color:var(--magenta); }
 
-  .panel{ background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:14px 16px; }
+  .panel{ background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:13px 15px; }
   .panel h2{
     margin:0 0 4px; font-family:var(--mono); font-size:.77rem; font-weight:600;
     letter-spacing:.14em; text-transform:uppercase; color:var(--dim);
@@ -226,7 +291,7 @@
   }
   .ctl .val{ font-family:var(--mono); font-size:.8rem; color:var(--cyan); font-weight:600; }
   .ctl .hint{ font-size:.76rem; color:var(--faint); line-height:1.4; margin-top:4px; }
-  input[type="range"]{ width:100%; accent-color:var(--cyan); height:2rem; margin:0; }
+  input[type="range"]{ width:100%; accent-color:var(--cyan); height:1.7rem; margin:0; touch-action:pan-y; }
 
   .toggles{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:14px; }
   .toggle{
@@ -255,7 +320,7 @@
   .upload-btn{ flex:1; color:var(--ink); }
   #sampleCanvas{ width:76px; aspect-ratio:4/3; border-radius:8px; border:1px solid var(--line); background:#05080f; flex:none; }
 
-  .foot{ max-width:1520px; margin:0 auto; padding:0 16px 22px; color:var(--faint); font-size:.8rem; line-height:1.55; }
+  .foot{ margin:0; padding:2px 4px 0; color:var(--faint); font-size:.8rem; line-height:1.55; }
   .foot b{ color:var(--dim); }
 
   /* ---------- Android AR (WebXR immersive-ar) ---------- */
@@ -265,7 +330,7 @@
   #arBtn:not(:disabled):hover{ border-color:var(--magenta); }
   #arBtn:disabled{ opacity:.55; cursor:not-allowed; }
   .ar-note{
-    margin-top:9px; font-size:.84rem; line-height:1.45; color:var(--dim);
+    flex:none; margin-top:9px; font-size:.84rem; line-height:1.45; color:var(--dim);
     border:1px solid var(--line); border-radius:11px; padding:8px 12px; background:var(--panel);
   }
   .ar-note b{ color:var(--ink); }
@@ -329,25 +394,47 @@
   }
   #arPanel .preset-row button{ min-height:2.7rem; font-size:.84rem; }
 
-  @media (max-width: 980px){
-    .layout{ grid-template-columns:minmax(0,1fr); grid-template-areas:"stage" "side"; padding:10px; gap:12px; }
-    .side{ display:grid; grid-template-columns:1fr 1fr; align-items:start; }
-    .side .panel.controls{ grid-column:1 / -1; }
-    .stage-wrap{ aspect-ratio:4/3; }
+  /* Narrow screens: the dock becomes a bottom sheet and the stage
+     shrinks above it, so the sim stays visible while you adjust. */
+  @media (max-width: 900px){
+    .layout{ padding:10px; }
+    body.settings-open .layout{
+      padding-right:10px;
+      padding-bottom:calc(min(46dvh, 540px) + 20px);
+    }
+    .settings-dock{
+      left:10px; right:10px; top:auto; width:auto;
+      height:min(46dvh, 540px);
+      bottom:calc(10px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+      transform:translateY(calc(100% + 24px));
+    }
+    body.settings-open .settings-dock{ transform:none; }
     .explain h1{ font-size:1.08rem; }
     .explain p{ font-size:.86rem; }
   }
   @media (max-width: 620px){
-    .side{ grid-template-columns:minmax(0,1fr); }
-    .stage-wrap{ aspect-ratio:auto; height:min(64vh, 540px); }
     #retina{ height:88px; }
     .btn .key, .view-toggle .key{ display:none; }
     .caption{ font-size:.8rem; bottom:8px; }
-    .joystick{ bottom:118px; width:104px; height:104px; }
+    .joystick{ bottom:104px; width:104px; height:104px; }
+    .view-toggle button{ padding:8px 10px; font-size:.82rem; }
+    .explain{ left:10px; top:58px; width:calc(100% - 20px); max-height:calc(100% - 70px); }
+    .actionbar{ gap:7px; margin-top:9px; }
+    .actionbar .btn{ flex:1 1 29%; padding:8px; font-size:.86rem; }
+    #freezeBtn, #revealBtn{ flex:1 1 46%; }
+    .ar-note{ font-size:.78rem; padding:7px 10px; margin-top:7px; }
+    .hud{ margin-top:7px; gap:5px; }
+    .chip{ font-size:.68rem; padding:4px 8px; }
+    .dock-note{ display:none; }
+    /* while the sheet is open, give its space to the simulation */
+    body.settings-open .hud, body.settings-open .ar-note,
+    body.settings-open .caption, body.settings-open .joystick,
+    body.settings-open .grab-btn, body.settings-open .aim-prompt{ display:none; }
+    .actionbar .btn{ min-height:2.4rem; }
   }
 </style>
 </head>
-<body>
+<body class="settings-open">
 <main class="layout">
   <section class="stage">
     <div class="stage-wrap" id="stageWrap">
@@ -401,6 +488,7 @@
       <button class="btn" id="revealBtn" aria-pressed="false">✦ Freeze + reveal all photons<span class="key">F</span></button>
       <button class="btn" id="clearBtn">Clear retina<span class="key">C</span></button>
       <button class="btn" id="howBtn">How it works</button>
+      <button class="btn" id="settingsBtn" aria-pressed="true" aria-expanded="true" aria-controls="settingsDock">⚙ Settings</button>
       <button class="btn" id="arBtn" disabled>◎ Enter AR</button>
     </div>
     <div class="ar-note" id="arNote" role="status">Checking whether this browser can do WebXR AR…</div>
@@ -421,8 +509,14 @@
     </div>
   </section>
 
-  <aside class="side">
-    <section class="panel">
+  <aside class="side settings-dock" id="settingsDock" aria-label="Settings">
+    <div class="dock-head">
+      <h2>Settings</h2>
+      <span class="dock-live"><span class="live-dot"></span>Live</span>
+      <span class="dock-note">Changes apply instantly</span>
+      <button id="settingsHideBtn" aria-label="Hide settings panel">Hide</button>
+    </div>
+    <section class="panel retina-panel">
       <h2>Retina — perceived light <span class="stat" id="impossibleStat"></span></h2>
       <p class="sub">Each tick is one absorbed photon on your <b>spherical retina</b> — inverted, the way the lens actually projects it (your brain flips it for the main view). Shaded band = in front of you; the little arrow is which way the photon had been travelling.</p>
       <div class="retina-wrap"><canvas id="retina" width="640" height="208"></canvas></div>
@@ -430,7 +524,7 @@
       <p id="lastPhoton">Nothing absorbed yet. Walk into some light — or freeze time and go hunting for photons that were never coming to you.</p>
     </section>
 
-    <section class="panel">
+    <section class="panel perceived-panel">
       <h2>Perceived image</h2>
       <p class="sub">The picture your eye accumulates. Projector light caught on its way <i>out</i> paints mirrored; light caught after reflecting off the wall paints true.</p>
       <canvas id="perceived" width="320" height="240"></canvas>
@@ -561,10 +655,10 @@
         <div class="hint">Freeze mid-wavefront between projector and wall, flip to Eye view, and walk forwards through the outgoing light — then clear the retina and do it again facing the wall, catching only reflected light. Compare.</div>
       </div>
     </section>
+    <p class="foot"><b>The honest physics note:</b> real eyes can't do this — freezing time is the cheat that lets you intercept photons no observer could ever catch, and even then only through the front of your eye, which is why backing up while frozen is black. The Doppler shift, though, is the real relativistic formula (λ<sub>obs</sub> = λ₀ / (γ·(1 − β·n̂))), applied to your actual walking velocity. Photons shifted past the violet or red edge fade out, the way they'd leave your visible spectrum. Like light freezing and fading on a black hole's event horizon — except you're the one walking through the stuck light.</p>
   </aside>
 </main>
 
-<p class="foot"><b>The honest physics note:</b> real eyes can't do this — freezing time is the cheat that lets you intercept photons no observer could ever catch, and even then only through the front of your eye, which is why backing up while frozen is black. The Doppler shift, though, is the real relativistic formula (λ<sub>obs</sub> = λ₀ / (γ·(1 − β·n̂))), applied to your actual walking velocity. Photons shifted past the violet or red edge fade out, the way they'd leave your visible spectrum. Like light freezing and fading on a black hole's event horizon — except you're the one walking through the stuck light.</p>
 
 <!-- WebXR DOM overlay: shown over the camera feed during an AR session.
      The eye-view canvas is moved in here while AR runs, so absorbed-photon
@@ -3005,6 +3099,34 @@ $("viewEye").addEventListener("click", function(){ setView("eye"); });
 $("viewGod").addEventListener("click", function(){ setView("god"); });
 ["freezeBtn","revealBtn","clearBtn","howBtn","startBtn","viewEye","viewGod"]
   .forEach(function(id){ blurAfter($(id)); });
+
+/* ---- settings dock: collapsible, docked beside/below the stage so the
+   simulation stays on screen; every control already applies on input ---- */
+function setSettingsOpen(open){
+  document.body.classList.toggle("settings-open", open);
+  $("settingsBtn").setAttribute("aria-pressed", String(open));
+  $("settingsBtn").setAttribute("aria-expanded", String(open));
+  var dock = $("settingsDock");
+  dock.setAttribute("aria-hidden", String(!open));
+  if ("inert" in dock) dock.inert = !open;
+}
+$("settingsBtn").addEventListener("click", function(){
+  setSettingsOpen(!document.body.classList.contains("settings-open"));
+  this.blur(); /* keep Space = freeze, like the other buttons */
+});
+$("settingsHideBtn").addEventListener("click", function(){
+  setSettingsOpen(false);
+  this.blur();
+});
+/* Start open where there is room beside the stage; on phones start closed
+   so the sim gets the full screen — one tap opens the bottom sheet. */
+document.body.classList.add("dock-init");
+setSettingsOpen(window.matchMedia("(min-width: 901px)").matches);
+requestAnimationFrame(function(){
+  requestAnimationFrame(function(){
+    document.body.classList.remove("dock-init");
+  });
+});
 
 function wireToggle(id, get, set){
   var el = $(id);
